@@ -1,0 +1,1697 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Chicago Housing Permits Explorer</title>
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"
+    />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      :root {
+        --bg: #0f1218;
+        --panel: #171c26;
+        --panel-border: #252b38;
+        --text: #e2e4e9;
+        --text-dim: #8b8f9a;
+        --accent: #f97316;
+        --accent-light: #fb923c;
+        --accent-dim: rgba(249, 115, 22, 0.15);
+        --blue: #3b82f6;
+        --green: #22c55e;
+        --purple: #a855f7;
+        --rose: #f43f5e;
+      }
+      body {
+        font-family: "DM Sans", sans-serif;
+        background: var(--bg);
+        color: var(--text);
+        height: 100vh;
+        overflow: hidden;
+        display: flex;
+      }
+
+      /* ── Sidebar ── */
+      #sidebar {
+        width: 340px;
+        min-width: 340px;
+        background: var(--panel);
+        border-right: 1px solid var(--panel-border);
+        display: flex;
+        flex-direction: column;
+        height: 100vh;
+        z-index: 1000;
+      }
+      .sidebar-header {
+        padding: 20px 20px 12px;
+        border-bottom: 1px solid var(--panel-border);
+      }
+      .sidebar-header h1 {
+        font-size: 16px;
+        font-weight: 700;
+        letter-spacing: -0.3px;
+        margin-bottom: 2px;
+      }
+      .sidebar-header .subtitle {
+        font-size: 11px;
+        color: var(--text-dim);
+        font-weight: 500;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+      }
+      .controls {
+        padding: 16px 20px;
+        border-bottom: 1px solid var(--panel-border);
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+      .control-row {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+      }
+      .control-row label {
+        font-size: 11px;
+        font-weight: 600;
+        color: var(--text-dim);
+        text-transform: uppercase;
+        letter-spacing: 0.4px;
+        min-width: 36px;
+      }
+      select,
+      button {
+        font-family: "DM Sans", sans-serif;
+      }
+      select {
+        background: var(--bg);
+        border: 1px solid var(--panel-border);
+        color: var(--text);
+        padding: 6px 8px;
+        border-radius: 6px;
+        font-size: 13px;
+        flex: 1;
+        cursor: pointer;
+        outline: none;
+      }
+      select:focus {
+        border-color: var(--accent);
+      }
+      .section-label {
+        font-size: 11px;
+        font-weight: 600;
+        color: var(--text-dim);
+        text-transform: uppercase;
+        letter-spacing: 0.4px;
+        margin-bottom: 6px;
+      }
+      .btn-primary {
+        background: var(--accent);
+        color: #fff;
+        border: none;
+        padding: 10px 16px;
+        border-radius: 8px;
+        font-size: 13px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.15s;
+        width: 100%;
+      }
+      .btn-primary:hover {
+        background: var(--accent-light);
+      }
+      .btn-primary:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+      }
+      .btn-primary.loading {
+        position: relative;
+        color: transparent;
+      }
+      .btn-primary.loading::after {
+        content: "";
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        width: 18px;
+        height: 18px;
+        margin: -9px 0 0 -9px;
+        border: 2px solid rgba(255, 255, 255, 0.3);
+        border-top-color: #fff;
+        border-radius: 50%;
+        animation: spin 0.6s linear infinite;
+      }
+      @keyframes spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+      .toggle-group {
+        display: flex;
+        gap: 4px;
+        background: var(--bg);
+        border-radius: 8px;
+        padding: 3px;
+      }
+      .toggle-btn {
+        flex: 1;
+        padding: 6px 8px;
+        border: none;
+        background: transparent;
+        color: var(--text-dim);
+        font-size: 11px;
+        font-weight: 600;
+        border-radius: 6px;
+        cursor: pointer;
+        transition: all 0.15s;
+        white-space: nowrap;
+      }
+      .toggle-btn.active {
+        background: var(--accent-dim);
+        color: var(--accent);
+      }
+      .checkbox-row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 13px;
+        cursor: pointer;
+      }
+      .checkbox-row input[type="checkbox"] {
+        accent-color: var(--accent);
+        width: 16px;
+        height: 16px;
+      }
+
+      .summary-bar {
+        padding: 12px 20px;
+        border-bottom: 1px solid var(--panel-border);
+        display: flex;
+        gap: 12px;
+      }
+      .stat-card {
+        flex: 1;
+        background: var(--bg);
+        border-radius: 8px;
+        padding: 10px 12px;
+        text-align: center;
+      }
+      .stat-card .value {
+        font-family: "JetBrains Mono", monospace;
+        font-size: 20px;
+        font-weight: 700;
+        color: var(--accent);
+        line-height: 1.2;
+      }
+      .stat-card .label {
+        font-size: 10px;
+        color: var(--text-dim);
+        text-transform: uppercase;
+        letter-spacing: 0.3px;
+        margin-top: 2px;
+      }
+      .dedup-info {
+        padding: 6px 20px;
+        font-size: 10px;
+        color: var(--text-dim);
+        border-bottom: 1px solid var(--panel-border);
+      }
+      .dedup-info span {
+        color: var(--accent);
+        font-weight: 600;
+      }
+
+      .ward-table-container {
+        flex: 1;
+        overflow-y: auto;
+      }
+      .ward-table-header {
+        padding: 12px 20px 8px;
+        font-size: 11px;
+        font-weight: 600;
+        color: var(--text-dim);
+        text-transform: uppercase;
+        letter-spacing: 0.4px;
+        position: sticky;
+        top: 0;
+        background: var(--panel);
+        z-index: 1;
+      }
+      .ward-table {
+        width: 100%;
+        padding: 0 12px 12px;
+      }
+      .ward-row {
+        display: flex;
+        align-items: center;
+        padding: 6px 8px;
+        border-radius: 6px;
+        font-size: 13px;
+        gap: 8px;
+        transition: background 0.1s;
+        cursor: pointer;
+      }
+      .ward-row:hover {
+        background: var(--bg);
+      }
+      .ward-row .ward-num {
+        font-family: "JetBrains Mono", monospace;
+        font-weight: 600;
+        font-size: 12px;
+        min-width: 32px;
+        color: var(--text-dim);
+      }
+      .ward-row .ward-bar-container {
+        flex: 1;
+        height: 20px;
+        background: var(--bg);
+        border-radius: 4px;
+        overflow: hidden;
+      }
+      .ward-row .ward-bar {
+        height: 100%;
+        border-radius: 4px;
+        transition: width 0.4s ease;
+        min-width: 2px;
+      }
+      .ward-row .ward-value {
+        font-family: "JetBrains Mono", monospace;
+        font-size: 12px;
+        font-weight: 500;
+        min-width: 48px;
+        text-align: right;
+      }
+      .empty-state {
+        padding: 40px 20px;
+        text-align: center;
+        color: var(--text-dim);
+        font-size: 13px;
+        line-height: 1.6;
+      }
+      .empty-state .icon {
+        font-size: 32px;
+        margin-bottom: 12px;
+        opacity: 0.4;
+      }
+      .caveat {
+        padding: 8px 20px 12px;
+        font-size: 10px;
+        color: var(--text-dim);
+        line-height: 1.5;
+        border-top: 1px solid var(--panel-border);
+      }
+      .caveat strong {
+        color: var(--accent);
+      }
+      .caveat a {
+        color: var(--accent);
+      }
+
+      /* ── Main Content Tabs ── */
+      #main-content {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        height: 100vh;
+      }
+      .main-tabs {
+        display: flex;
+        background: var(--panel);
+        border-bottom: 1px solid var(--panel-border);
+        padding: 0 16px;
+        gap: 0;
+        flex-shrink: 0;
+      }
+      .main-tab {
+        padding: 12px 20px;
+        border: none;
+        background: transparent;
+        color: var(--text-dim);
+        font-family: "DM Sans", sans-serif;
+        font-size: 13px;
+        font-weight: 600;
+        cursor: pointer;
+        border-bottom: 2px solid transparent;
+        transition: all 0.15s;
+      }
+      .main-tab:hover {
+        color: var(--text);
+      }
+      .main-tab.active {
+        color: var(--accent);
+        border-bottom-color: var(--accent);
+      }
+      .tab-content {
+        flex: 1;
+        position: relative;
+      }
+      .tab-panel {
+        position: absolute;
+        inset: 0;
+        display: none;
+      }
+      .tab-panel.active {
+        display: block;
+      }
+
+      /* ── Map ── */
+      #map {
+        width: 100%;
+        height: 100%;
+        background: var(--bg);
+      }
+      .leaflet-container {
+        background: var(--bg) !important;
+      }
+      .legend {
+        background: var(--panel);
+        border: 1px solid var(--panel-border);
+        border-radius: 8px;
+        padding: 10px 14px;
+        color: var(--text);
+        font-family: "DM Sans", sans-serif;
+        font-size: 11px;
+        line-height: 1.6;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+      }
+      .legend-title {
+        font-weight: 600;
+        margin-bottom: 6px;
+        font-size: 11px;
+        text-transform: uppercase;
+        letter-spacing: 0.3px;
+        color: var(--text-dim);
+      }
+      .legend-scale {
+        display: flex;
+        height: 10px;
+        border-radius: 3px;
+        overflow: hidden;
+        margin-bottom: 4px;
+      }
+      .legend-labels {
+        display: flex;
+        justify-content: space-between;
+        font-family: "JetBrains Mono", monospace;
+        font-size: 10px;
+        color: var(--text-dim);
+      }
+      .ward-tooltip-custom {
+        background: rgba(23, 28, 38, 0.95) !important;
+        border: 1px solid #3b4559 !important;
+        color: #e2e4e9 !important;
+        font-family: "DM Sans", sans-serif !important;
+        font-size: 12px !important;
+        padding: 8px 12px !important;
+        border-radius: 6px !important;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4) !important;
+      }
+      .ward-tooltip-custom::before,
+      .leaflet-tooltip-top.ward-tooltip-custom::before {
+        border-top-color: rgba(23, 28, 38, 0.95) !important;
+      }
+
+      /* ── Trends Panel ── */
+      #trends-panel {
+        overflow-y: auto;
+        padding: 24px;
+      }
+      .trends-section {
+        margin-bottom: 32px;
+      }
+      .trends-section h2 {
+        font-size: 15px;
+        font-weight: 700;
+        margin-bottom: 4px;
+      }
+      .trends-section .trends-sub {
+        font-size: 11px;
+        color: var(--text-dim);
+        margin-bottom: 16px;
+      }
+      .chart-container {
+        background: var(--panel);
+        border: 1px solid var(--panel-border);
+        border-radius: 10px;
+        padding: 20px;
+        position: relative;
+      }
+      .chart-container canvas {
+        width: 100% !important;
+      }
+      .chart-container.fixed-h {
+        height: 300px;
+      }
+      .ward-select-row {
+        display: flex;
+        gap: 12px;
+        align-items: center;
+        margin-bottom: 16px;
+        flex-wrap: wrap;
+      }
+      .ward-select-row select {
+        max-width: 200px;
+      }
+      .ward-select-row .ward-chip {
+        padding: 4px 10px;
+        background: var(--accent-dim);
+        color: var(--accent);
+        border-radius: 12px;
+        font-size: 11px;
+        font-weight: 600;
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        cursor: pointer;
+      }
+      .ward-select-row .ward-chip:hover {
+        background: var(--accent);
+        color: #fff;
+      }
+      .trends-empty {
+        text-align: center;
+        padding: 60px 20px;
+        color: var(--text-dim);
+        font-size: 13px;
+      }
+      .trends-empty .icon {
+        font-size: 40px;
+        margin-bottom: 12px;
+        opacity: 0.4;
+      }
+      .compare-colors {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        margin-bottom: 12px;
+      }
+      .color-chip {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        font-size: 11px;
+        color: var(--text-dim);
+      }
+      .color-dot {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+      }
+
+      @media (max-width: 768px) {
+        body {
+          flex-direction: column;
+          overflow: auto;
+          height: auto;
+        }
+        #sidebar {
+          width: 100%;
+          min-width: 0;
+          height: auto;
+          max-height: none;
+          border-right: none;
+          border-bottom: 1px solid var(--panel-border);
+        }
+        .ward-table-container {
+          max-height: 200px;
+          overflow-y: auto;
+        }
+        #main-content {
+          height: 60vh;
+          min-height: 400px;
+        }
+        .tab-panel.active {
+          position: relative;
+        }
+        #map {
+          height: 100%;
+          min-height: 400px;
+        }
+        #trends-panel {
+          position: relative;
+          overflow-y: auto;
+          height: auto;
+          min-height: 400px;
+        }
+        .controls {
+          gap: 10px;
+        }
+        .summary-bar {
+          flex-wrap: wrap;
+        }
+        .stat-card .value {
+          font-size: 16px;
+        }
+        .chart-container.fixed-h {
+          height: 250px;
+        }
+        .caveat {
+          font-size: 9px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="sidebar">
+      <div class="sidebar-header">
+        <h1>Chicago Housing Permits</h1>
+        <div class="subtitle">New Construction Explorer · Rough Estimates</div>
+      </div>
+      <div class="controls">
+        <div>
+          <div class="control-row" style="margin-bottom: 6px">
+            <label>From</label
+            ><select id="startMonth"></select
+            ><select id="startYear"></select>
+          </div>
+          <div class="control-row">
+            <label>To</label
+            ><select id="endMonth"></select
+            ><select id="endYear"></select>
+          </div>
+        </div>
+        <button class="btn-primary" id="loadBtn" onclick="loadData()">
+          Load Permits
+        </button>
+        <div>
+          <div class="section-label">View</div>
+          <div class="toggle-group">
+            <button
+              class="toggle-btn"
+              data-view="heat"
+              onclick="setView('heat')"
+            >
+              Heatmap
+            </button>
+            <button
+              class="toggle-btn"
+              data-view="choropleth"
+              onclick="setView('choropleth')"
+            >
+              Wards
+            </button>
+            <button
+              class="toggle-btn active"
+              data-view="dots"
+              onclick="setView('dots')"
+            >
+              Dots
+            </button>
+          </div>
+        </div>
+        <div>
+          <div class="section-label">Metric</div>
+          <div class="toggle-group">
+            <button
+              class="toggle-btn"
+              data-metric="permits"
+              onclick="setMetric('permits')"
+            >
+              Permits
+            </button>
+            <button
+              class="toggle-btn active"
+              data-metric="units"
+              onclick="setMetric('units')"
+            >
+              Est. Units
+            </button>
+          </div>
+        </div>
+        <label class="checkbox-row">
+          <input
+            type="checkbox"
+            id="showWards"
+            checked
+            onchange="toggleWards()"
+          />
+          Show ward boundaries
+        </label>
+      </div>
+
+      <div class="summary-bar" id="summaryBar" style="display: none">
+        <div class="stat-card">
+          <div class="value" id="totalPermits">-</div>
+          <div class="label">Permits</div>
+        </div>
+        <div class="stat-card">
+          <div class="value" id="totalUnits">-</div>
+          <div class="label">Est. Units</div>
+        </div>
+        <div class="stat-card">
+          <div class="value" id="activeWards">-</div>
+          <div class="label">Wards</div>
+        </div>
+      </div>
+      <div class="dedup-info" id="dedupInfo" style="display: none">
+        <span id="rawCount">0</span> raw permits →
+        <span id="dedupCount">0</span> after dedup
+      </div>
+
+      <div id="wardList" class="ward-table-container">
+        <div class="empty-state">
+          <div class="icon">🏗️</div>
+          Select a date range and click<br /><strong>Load Permits</strong> to
+          explore.
+        </div>
+      </div>
+
+      <div class="caveat">
+        <strong>⚠ Rough estimates only.</strong> Units parsed via regex from
+        permit descriptions — not manually audited. Excludes revisions,
+        foundation-only, and sub-permits. Permits &gt;1,000 units capped to 0.
+        Deduped by PIN. For accurate, human-audited data see
+        <a href="https://www.chicagocityscape.com/permits.php" target="_blank"
+          >Chicago Cityscape</a
+        >. These estimates captured 80–95% of the actual counts reported in
+        <a
+          href="https://www.stevencanplan.com/2025/02/fair-share-how-many-new-homes-were-permitted-in-your-chicago-ward/"
+          target="_blank"
+          >this 2025 article from Steven Vance</a
+        >. Source:
+        <a
+          href="https://data.cityofchicago.org/Buildings/Building-Permits/ydr8-5enu/about_data"
+          target="_blank"
+          >Chicago Data Portal</a
+        >.
+      </div>
+    </div>
+
+    <div id="main-content">
+      <div class="main-tabs">
+        <button class="main-tab active" onclick="switchTab('map')">Map</button>
+        <button class="main-tab" onclick="switchTab('trends')">Trends</button>
+      </div>
+      <div class="tab-content">
+        <div id="map-panel" class="tab-panel active">
+          <div id="map"></div>
+        </div>
+        <div id="trends-panel" class="tab-panel">
+          <div id="trendsContent">
+            <div class="trends-empty">
+              <div class="icon">📊</div>
+              Load permits first, then switch here to see trends over time.
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.heat/0.2.0/leaflet-heat.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+    <script>
+      // ── State ──
+      let map,
+        heatLayer,
+        dotsLayer,
+        wardGeoLayer,
+        wardChoroplethLayer,
+        legendControl;
+      let permits = [];
+      let wardGeo = null;
+      let currentView = "dots";
+      let currentMetric = "units";
+      let cityChart = null,
+        wardChart = null;
+
+      const PERMITS_API =
+        "https://data.cityofchicago.org/resource/ydr8-5enu.json";
+      const WARDS_GEO_URLS = [
+        "https://data.cityofchicago.org/resource/p293-wvbd.geojson?$limit=100",
+        "https://data.cityofchicago.org/api/geospatial/p293-wvbd?method=export&type=GeoJSON",
+      ];
+
+      const COLORS = [
+        "#1a1423",
+        "#3b1445",
+        "#5e1a50",
+        "#7c1d3e",
+        "#a93226",
+        "#d4541e",
+        "#f97316",
+        "#fbbf24",
+        "#fef08a",
+      ];
+      const WARD_COLORS = [
+        "#f97316",
+        "#3b82f6",
+        "#22c55e",
+        "#a855f7",
+        "#f43f5e",
+        "#06b6d4",
+        "#eab308",
+        "#ec4899",
+        "#14b8a6",
+        "#8b5cf6",
+      ];
+      function getColor(v, max) {
+        if (!max || v === 0) return COLORS[0];
+        return COLORS[
+          Math.min(
+            Math.floor((v / max) * (COLORS.length - 1)),
+            COLORS.length - 1,
+          )
+        ];
+      }
+
+      // ── Tabs ──
+      function switchTab(tab) {
+        document
+          .querySelectorAll(".main-tab")
+          .forEach((t) =>
+            t.classList.toggle("active", t.textContent.toLowerCase() === tab),
+          );
+        document
+          .querySelectorAll(".tab-panel")
+          .forEach((p) => p.classList.remove("active"));
+        document
+          .getElementById(tab === "map" ? "map-panel" : "trends-panel")
+          .classList.add("active");
+        if (tab === "map") setTimeout(() => map.invalidateSize(), 100);
+        if (tab === "trends" && permits.length) renderTrends();
+      }
+
+      // ── Word-number map ──
+      const WORD_NUMS = {
+        one: 1,
+        two: 2,
+        three: 3,
+        four: 4,
+        five: 5,
+        six: 6,
+        seven: 7,
+        eight: 8,
+        nine: 9,
+        ten: 10,
+        eleven: 11,
+        twelve: 12,
+        thirteen: 13,
+        fourteen: 14,
+        fifteen: 15,
+        sixteen: 16,
+        seventeen: 17,
+        eighteen: 18,
+        nineteen: 19,
+        twenty: 20,
+        "twenty-one": 21,
+        "twenty-two": 22,
+        "twenty-three": 23,
+        "twenty-four": 24,
+        "twenty-five": 25,
+        "twenty-six": 26,
+        "twenty-seven": 27,
+        "twenty-eight": 28,
+        thirty: 30,
+        forty: 40,
+        fifty: 50,
+        sixty: 60,
+        seventy: 70,
+        eighty: 80,
+        ninety: 90,
+        hundred: 100,
+      };
+      const WORD_PATTERN = Object.keys(WORD_NUMS)
+        .sort((a, b) => b.length - a.length)
+        .join("|");
+
+      // ── Unit Extraction ──
+      function extractUnits(desc) {
+        if (!desc) return 0;
+        const s = desc.toUpperCase();
+        if (
+          /^(SCAFFOLD|SIGN |CANOPY|AWNING|CRANE|ELEVATOR|FIRE ALARM|MECHANICAL |HVAC|LINE VOLTAGE|HOIST)/.test(
+            s,
+          )
+        )
+          return 0;
+        if (
+          /^(INTERIOR DEMOLITION|INTERIOR RENOVATION|INTERIOR ALTERATION|REPAIR |REPLACE |TUCKPOINT)/.test(
+            s,
+          )
+        )
+          return 0;
+        if (/^REVISION\b/.test(s)) return 0;
+        if (
+          /\bFOUNDATION\s*(ONLY|PERMIT|PHASE)\b/.test(s) &&
+          !/\bFULL\s*(BUILDING|PERMIT)\b/.test(s)
+        )
+          return 0;
+        if (/^FOUNDATION\b/.test(s)) return 0;
+        if (
+          /^(ELECTRICAL|PLUMBING|FIRE ALARM|FIRE SUPPRESSION|SPRINKLER|VENTILATION|HVAC)\b/.test(
+            s,
+          )
+        )
+          return 0;
+        if (
+          /\b(ELECTRICAL|PLUMBING|FIRE ALARM|ELEVATOR)\s+(WORK\s+)?FOR\b/.test(
+            s,
+          ) &&
+          !/\bERECT\b/.test(s)
+        )
+          return 0;
+        if (
+          /\b(PARKING GARAGE|PARKING STRUCTURE|PARKING DECK|CELL TOWER|ANTENNA|SOLAR)\b/.test(
+            s,
+          )
+        )
+          return 0;
+
+        let m;
+        m = s.match(/(\d+)\s*DWELLING\s*UNIT/);
+        if (m) return parseInt(m[1]);
+        m = s.match(/(\d+)\s*D\.?\s*U\.?(?:\s|,|;|\.|$)/);
+        if (m) return parseInt(m[1]);
+        m = s.match(
+          /(\d+)[\s-]*UNIT\s+(?:BUILDING|RESIDENTIAL|MIXED[\s-]*USE|MASONRY|FRAME|CONDO|BRICK|WOOD)/,
+        );
+        if (m) return parseInt(m[1]);
+        m = s.match(
+          /CONTAIN(?:ING|S)\s+(\d+)\s+(?:UNIT|APARTMENT|RESIDENTIAL)/i,
+        );
+        if (m) return parseInt(m[1]);
+        m = s.match(/(\d+)[\s-]*FLAT/);
+        if (m) return parseInt(m[1]);
+        m = s.match(/(\d+)\s*CONDO(?:MINIUM)?\s*UNIT/);
+        if (m) return parseInt(m[1]);
+        m = s.match(/(\d+)\s+APARTMENT/);
+        if (m) return parseInt(m[1]);
+        m = s.match(/(\d+)\s+RESIDENTIAL\s+UNIT/);
+        if (m) return parseInt(m[1]);
+        m = s.match(/(\d+)\s+(?:TOWN[\s-]*(?:HOUSE|HOME)|ROW[\s-]*HOME)/);
+        if (m) return parseInt(m[1]);
+        m = s.match(
+          /\d+\s+STOR(?:Y|IES).+?(\d+)\s+(?:DWELLING|D\.?\s*U\.?(?:\s|,|;|\.|$))/,
+        );
+        if (m) return parseInt(m[1]);
+        const lower = desc.toLowerCase();
+        const wre = new RegExp(
+          "(" + WORD_PATTERN + ")\\s*[-\\s]?(?:dwelling|d\\.?\\s*u|flat)",
+          "i",
+        );
+        m = lower.match(wre);
+        if (m) {
+          const n = WORD_NUMS[m[1].toLowerCase()];
+          if (n) return n;
+        }
+        if (
+          /(?:SINGLE[\s-]*FAMILY|S\.?\s*F\.?\s*R\.?|SINGLE\s+DETACHED|1[\s-]*FAMILY|ONE[\s-]*FAMILY)/.test(
+            s,
+          )
+        )
+          return 1;
+        if (
+          /(?:ERECT|CONSTRUCT|BUILD)\b.*?(?:RESIDENTIAL\s+BUILDING|RESIDENCE|HOME|HOUSE)\b/.test(
+            s,
+          ) &&
+          !/\d+\s*(?:DWELLING|D\.?\s*U|UNIT|APARTMENT|FLAT|CONDO)/.test(s)
+        )
+          return 1;
+        m = s.match(/PROPOSED.*?(\d+)\s*(?:DWELLING|D\.?\s*U)/);
+        if (m) return parseInt(m[1]);
+        return 0;
+      }
+
+      const UNIT_SANITY_CAP = 1000;
+
+      function getWardNum(feature) {
+        const p = feature.properties;
+        const raw =
+          p.ward ||
+          p.WARD ||
+          p.ward_num ||
+          p.ward_number ||
+          p.WARD_NUM ||
+          p.name ||
+          p.NAME ||
+          p.ward_id ||
+          "";
+        const n = parseInt(String(raw).replace(/\D/g, ""));
+        return isNaN(n) ? 0 : n;
+      }
+
+      function deduplicateByPIN(raw) {
+        // Dedup within each year — same PIN in different years = different projects
+        const byYear = {};
+        raw.forEach((p) => {
+          const yr = p.issue_date ? new Date(p.issue_date).getFullYear() : 0;
+          if (!byYear[yr]) byYear[yr] = [];
+          byYear[yr].push(p);
+        });
+        const results = [];
+        Object.values(byYear).forEach((yearPermits) => {
+          const m = new Map();
+          yearPermits.forEach((p) => {
+            const pin = (p.pin_list || p.pin1 || p.pin || "").trim();
+            const addr =
+              `${p.street_number || ""}_${p.street_direction || ""}_${p.street_name || ""}`.trim();
+            const key = pin || addr;
+            if (!key || key === "__") {
+              m.set("_nk_" + m.size, p);
+              return;
+            }
+            const existing = m.get(key);
+            if (!existing || p._units > existing._units) m.set(key, p);
+          });
+          results.push(...m.values());
+        });
+        return results;
+      }
+
+      function safeRemove(layer) {
+        if (layer && map && map.hasLayer(layer)) map.removeLayer(layer);
+      }
+      function formatDate(d) {
+        if (!d) return "";
+        const dt = new Date(d);
+        return isNaN(dt)
+          ? d
+          : dt.toLocaleDateString("en-US", {
+              month: "short",
+              day: "numeric",
+              year: "numeric",
+            });
+      }
+
+      // ── Init ──
+      function init() {
+        const months = [
+          "Jan",
+          "Feb",
+          "Mar",
+          "Apr",
+          "May",
+          "Jun",
+          "Jul",
+          "Aug",
+          "Sep",
+          "Oct",
+          "Nov",
+          "Dec",
+        ];
+        ["startMonth", "endMonth"].forEach((id) => {
+          const s = document.getElementById(id);
+          months.forEach((m, i) => s.add(new Option(m, i + 1)));
+        });
+        ["startYear", "endYear"].forEach((id) => {
+          const s = document.getElementById(id);
+          for (let y = 2026; y >= 2006; y--) s.add(new Option(y, y));
+        });
+        document.getElementById("startMonth").value = 1;
+        document.getElementById("startYear").value = 2025;
+        document.getElementById("endMonth").value = 12;
+        document.getElementById("endYear").value = 2026;
+
+        map = L.map("map", {
+          center: [41.8781, -87.6298],
+          zoom: 11,
+          zoomControl: false,
+        });
+        L.control.zoom({ position: "topright" }).addTo(map);
+        L.tileLayer(
+          "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png",
+          { attribution: "&copy; OSM &copy; CARTO", maxZoom: 19 },
+        ).addTo(map);
+
+        map.createPane("wardPane");
+        map.getPane("wardPane").style.zIndex = 450;
+        map.getPane("wardPane").style.pointerEvents = "auto";
+        map.createPane("choroplethPane");
+        map.getPane("choroplethPane").style.zIndex = 420;
+        map.getPane("choroplethPane").style.pointerEvents = "auto";
+
+        Chart.defaults.color = "#8b8f9a";
+        Chart.defaults.borderColor = "#252b38";
+        Chart.defaults.font.family = "DM Sans";
+
+        fetchWardBoundaries();
+        setTimeout(loadData, 500);
+      }
+
+      const WARD_STYLE_DEFAULT = {
+        color: "#4b5873",
+        weight: 1.5,
+        fillColor: "#ffffff",
+        fillOpacity: 0.05,
+        opacity: 0.8,
+        dashArray: "5 4",
+      };
+      const WARD_STYLE_HOVER = {
+        fillOpacity: 0.18,
+        color: "#f97316",
+        weight: 2.5,
+        dashArray: "",
+      };
+
+      async function fetchWardBoundaries() {
+        let lastError;
+        for (const url of WARDS_GEO_URLS) {
+          try {
+            const resp = await fetch(url);
+            if (!resp.ok) {
+              lastError = new Error("HTTP " + resp.status);
+              continue;
+            }
+            const data = await resp.json();
+            if (data.type === "FeatureCollection") wardGeo = data;
+            else if (Array.isArray(data)) {
+              wardGeo = {
+                type: "FeatureCollection",
+                features: data.map((f) =>
+                  f.type === "Feature"
+                    ? f
+                    : f.the_geom
+                      ? { type: "Feature", geometry: f.the_geom, properties: f }
+                      : f,
+                ),
+              };
+            } else continue;
+            if (!wardGeo.features || !wardGeo.features.length) continue;
+
+            wardGeoLayer = L.geoJSON(wardGeo, {
+              pane: "wardPane",
+              style: WARD_STYLE_DEFAULT,
+              interactive: true,
+              onEachFeature: (feature, layer) => {
+                const num = getWardNum(feature);
+                if (!num) return;
+                layer.bindTooltip(`<strong>Ward ${num}</strong>`, {
+                  className: "ward-tooltip-custom",
+                  sticky: true,
+                  direction: "top",
+                  offset: [0, -10],
+                });
+                layer.on("mouseover", function () {
+                  this.setStyle(WARD_STYLE_HOVER);
+                  this.bringToFront();
+                });
+                layer.on("mouseout", function () {
+                  wardGeoLayer.resetStyle(this);
+                });
+                layer.on("click", function () {
+                  map.fitBounds(this.getBounds(), { padding: [40, 40] });
+                });
+              },
+            }).addTo(map);
+            return;
+          } catch (e) {
+            lastError = e;
+          }
+        }
+        document.getElementById("showWards").disabled = true;
+      }
+
+      // ── Data Loading ──
+      async function loadData() {
+        const btn = document.getElementById("loadBtn");
+        btn.disabled = true;
+        btn.classList.add("loading");
+        btn.textContent = "Loading...";
+
+        const sm = document
+          .getElementById("startMonth")
+          .value.toString()
+          .padStart(2, "0");
+        const sy = document.getElementById("startYear").value;
+        const em = parseInt(document.getElementById("endMonth").value);
+        const ey = document.getElementById("endYear").value;
+        const endDate =
+          em === 12
+            ? `${parseInt(ey) + 1}-01-01`
+            : `${ey}-${(em + 1).toString().padStart(2, "0")}-01`;
+        const startDate = `${sy}-${sm}-01`;
+
+        let rawPermits = [],
+          offset = 0;
+        const limit = 50000;
+        try {
+          let selectClause =
+            "id,permit_,ward,work_description,issue_date,latitude,longitude,reported_cost,community_area,street_number,street_direction,street_name,pin_list";
+          let retried = false;
+          async function fetchBatch(off) {
+            const where = `permit_type='PERMIT - NEW CONSTRUCTION' AND issue_date>='${startDate}T00:00:00' AND issue_date<'${endDate}T00:00:00'`;
+            const p = {
+              $where: where,
+              $limit: limit,
+              $offset: off,
+              $order: "issue_date DESC",
+            };
+            if (selectClause) p["$select"] = selectClause;
+            return fetch(`${PERMITS_API}?${new URLSearchParams(p)}`);
+          }
+          while (true) {
+            let resp = await fetchBatch(offset);
+            if (resp.status === 400 && !retried) {
+              selectClause = "";
+              retried = true;
+              resp = await fetchBatch(offset);
+            }
+            if (!resp.ok) {
+              const t = await resp.text();
+              throw new Error(`API ${resp.status}: ${t.substring(0, 200)}`);
+            }
+            const batch = await resp.json();
+            rawPermits = rawPermits.concat(batch);
+            if (batch.length < limit) break;
+            offset += limit;
+            if (offset > 200000) break;
+          }
+          rawPermits.forEach((p) => {
+            let u = extractUnits(p.work_description);
+            if (u > UNIT_SANITY_CAP) {
+              console.warn(
+                `Capped: ${u}→0`,
+                p.permit_,
+                (p.work_description || "").substring(0, 120),
+              );
+              u = 0;
+            }
+            p._units = u;
+            p._lat = parseFloat(p.latitude);
+            p._lng = parseFloat(p.longitude);
+            p._ward = parseInt(p.ward) || 0;
+          });
+          const rawCount = rawPermits.length;
+          permits = deduplicateByPIN(rawPermits);
+          selectedCompareWards = []; // Reset so trends picks new top wards
+          document.getElementById("dedupInfo").style.display = "block";
+          document.getElementById("rawCount").textContent =
+            rawCount.toLocaleString();
+          document.getElementById("dedupCount").textContent =
+            permits.length.toLocaleString();
+          updateDisplay();
+          // Refresh trends if that tab is visible
+          if (
+            document.getElementById("trends-panel").classList.contains("active")
+          )
+            renderTrends();
+        } catch (e) {
+          console.error(e);
+          document.getElementById("wardList").innerHTML =
+            `<div class="empty-state"><div class="icon">⚠️</div>Failed to load data.<br><span style="font-size:11px;color:var(--text-dim);">${e.message}</span></div>`;
+        }
+        btn.disabled = false;
+        btn.classList.remove("loading");
+        btn.textContent = "Load Permits";
+      }
+
+      function updateDisplay() {
+        const valid = permits.filter((p) => p._lat && p._lng && !isNaN(p._lat));
+        document.getElementById("summaryBar").style.display = "flex";
+        document.getElementById("totalPermits").textContent =
+          valid.length.toLocaleString();
+        document.getElementById("totalUnits").textContent = valid
+          .reduce((s, p) => s + p._units, 0)
+          .toLocaleString();
+        document.getElementById("activeWards").textContent = new Set(
+          valid.map((p) => p._ward).filter((w) => w > 0),
+        ).size;
+
+        const wardData = {};
+        valid.forEach((p) => {
+          if (!p._ward) return;
+          if (!wardData[p._ward]) wardData[p._ward] = { permits: 0, units: 0 };
+          wardData[p._ward].permits++;
+          wardData[p._ward].units += p._units;
+        });
+        updateMap(valid, wardData);
+        updateWardList(wardData);
+      }
+
+      function updateMap(valid, wardData) {
+        safeRemove(heatLayer);
+        heatLayer = null;
+        if (dotsLayer) {
+          dotsLayer.clearLayers();
+          safeRemove(dotsLayer);
+          dotsLayer = null;
+        }
+        safeRemove(wardChoroplethLayer);
+        wardChoroplethLayer = null;
+        if (legendControl) {
+          legendControl.remove();
+          legendControl = null;
+        }
+        const mk = currentMetric;
+
+        if (currentView === "heat") {
+          heatLayer = L.heatLayer(
+            valid.map((p) => [
+              p._lat,
+              p._lng,
+              mk === "units" ? Math.max(p._units, 0.5) : 1,
+            ]),
+            {
+              radius: 18,
+              blur: 20,
+              maxZoom: 15,
+              gradient: {
+                0.1: "#1a1423",
+                0.3: "#7c1d3e",
+                0.5: "#d4541e",
+                0.7: "#f97316",
+                0.9: "#fbbf24",
+                1.0: "#fef9c3",
+              },
+            },
+          ).addTo(map);
+        } else if (currentView === "dots") {
+          dotsLayer = L.layerGroup();
+          valid.forEach((p) => {
+            const v = mk === "units" ? p._units : 1,
+              r = mk === "units" ? Math.max(3, Math.min(v * 1.5, 14)) : 4;
+            const c =
+              v > 10
+                ? "#fef08a"
+                : v > 5
+                  ? "#fbbf24"
+                  : v > 2
+                    ? "#f97316"
+                    : v > 0
+                      ? "#d4541e"
+                      : "#4a1942";
+            const permitNum = p.permit_ || "";
+            const permitLink = permitNum
+              ? `https://data.cityofchicago.org/resource/ydr8-5enu.json?permit_=${encodeURIComponent(permitNum)}`
+              : "";
+            L.circleMarker([p._lat, p._lng], {
+              radius: r,
+              fillColor: c,
+              fillOpacity: 0.7,
+              color: "transparent",
+              weight: 0,
+            })
+              .bindPopup(
+                `<div style="font-family:DM Sans,sans-serif;font-size:12px;max-width:300px;">
+          <strong>Ward ${p._ward}</strong> · <span style="color:#f97316;font-weight:600;">${p._units} est. unit${p._units !== 1 ? "s" : ""}</span>
+          <span style="color:#8b8f9a;font-size:11px;"> · ${formatDate(p.issue_date)}</span><br>
+          <span style="font-size:11px;color:#888;">${(p.work_description || "").substring(0, 200)}${(p.work_description || "").length > 200 ? "..." : ""}</span><br>
+          <a href="${permitLink}" target="_blank" rel="noopener" style="color:#3b82f6;font-size:11px;text-decoration:none;">Permit #${permitNum || "N/A"} ↗</a></div>`,
+              )
+              .addTo(dotsLayer);
+          });
+          dotsLayer.addTo(map);
+        } else if (currentView === "choropleth" && wardGeo) {
+          const maxVal = Math.max(
+            ...Object.values(wardData).map((w) => w[mk]),
+            1,
+          );
+          wardChoroplethLayer = L.geoJSON(wardGeo, {
+            pane: "choroplethPane",
+            interactive: true,
+            style: (f) => {
+              const n = getWardNum(f),
+                v = wardData[n] ? wardData[n][mk] : 0;
+              return {
+                fillColor: getColor(v, maxVal),
+                fillOpacity: 0.75,
+                color: "#252b38",
+                weight: 1.5,
+              };
+            },
+            onEachFeature: (f, layer) => {
+              const n = getWardNum(f),
+                d = wardData[n] || { permits: 0, units: 0 },
+                lbl = mk === "permits" ? "permits" : "est. units";
+              layer.bindTooltip(
+                `<strong>Ward ${n}</strong><br><span style="color:#f97316;font-weight:600;">${d[mk].toLocaleString()}</span> ${lbl}`,
+                {
+                  className: "ward-tooltip-custom",
+                  sticky: true,
+                  direction: "top",
+                  offset: [0, -10],
+                },
+              );
+              layer.on("mouseover", function () {
+                this.setStyle({ weight: 3, color: "#f97316" });
+                this.bringToFront();
+              });
+              layer.on("mouseout", function () {
+                wardChoroplethLayer.resetStyle(this);
+              });
+              layer.on("click", function () {
+                map.fitBounds(this.getBounds(), { padding: [40, 40] });
+              });
+            },
+          }).addTo(map);
+          safeRemove(wardGeoLayer);
+          legendControl = L.control({ position: "bottomright" });
+          legendControl.onAdd = () => {
+            const d = L.DomUtil.create("div", "legend");
+            d.innerHTML = `<div class="legend-title">${mk === "permits" ? "New Construction Permits" : "Estimated Housing Units"}</div><div class="legend-scale">${COLORS.map((c) => `<div style="flex:1;background:${c};"></div>`).join("")}</div><div class="legend-labels"><span>0</span><span>${maxVal.toLocaleString()}</span></div>`;
+            return d;
+          };
+          legendControl.addTo(map);
+          return;
+        }
+        toggleWards();
+      }
+
+      function updateWardList(wardData) {
+        const mk = currentMetric;
+        const entries = Object.entries(wardData)
+          .map(([w, d]) => ({ ward: parseInt(w), ...d }))
+          .sort((a, b) => b[mk] - a[mk]);
+        const maxVal = entries.length ? entries[0][mk] : 1;
+        const lbl = mk === "permits" ? "permits" : "est. units";
+        let html = `<div class="ward-table-header">By Ward · ${lbl}</div><div class="ward-table">`;
+        entries.forEach((e) => {
+          const pct = maxVal ? (e[mk] / maxVal) * 100 : 0;
+          html += `<div class="ward-row" onclick="map.setView([41.88,-87.63],13)"><span class="ward-num">${e.ward}</span><div class="ward-bar-container"><div class="ward-bar" style="width:${pct}%;background:${getColor(e[mk], maxVal)};"></div></div><span class="ward-value">${e[mk].toLocaleString()}</span></div>`;
+        });
+        document.getElementById("wardList").innerHTML = html + "</div>";
+      }
+
+      function setView(v) {
+        currentView = v;
+        document
+          .querySelectorAll("[data-view]")
+          .forEach((b) => b.classList.toggle("active", b.dataset.view === v));
+        if (permits.length) updateDisplay();
+      }
+      function setMetric(m) {
+        currentMetric = m;
+        document
+          .querySelectorAll("[data-metric]")
+          .forEach((b) => b.classList.toggle("active", b.dataset.metric === m));
+        if (permits.length) {
+          updateDisplay();
+          if (
+            document.getElementById("trends-panel").classList.contains("active")
+          )
+            renderTrends();
+        }
+      }
+      function toggleWards() {
+        if (!wardGeoLayer) return;
+        const show = document.getElementById("showWards").checked;
+        if (show && currentView !== "choropleth") {
+          if (!map.hasLayer(wardGeoLayer)) wardGeoLayer.addTo(map);
+        } else safeRemove(wardGeoLayer);
+      }
+
+      // ── Trends ──
+      let selectedCompareWards = [];
+
+      function renderTrends() {
+        if (!permits.length) return;
+
+        const mk = currentMetric;
+        const label = mk === "permits" ? "Permits" : "Est. Units";
+
+        // Aggregate by month
+        const monthlyCity = {};
+        const monthlyWard = {};
+        permits.forEach((p) => {
+          if (!p.issue_date) return;
+          const d = new Date(p.issue_date);
+          if (isNaN(d)) return;
+          const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+          const val = mk === "units" ? p._units : 1;
+
+          if (!monthlyCity[key]) monthlyCity[key] = 0;
+          monthlyCity[key] += val;
+
+          const w = p._ward;
+          if (w) {
+            if (!monthlyWard[w]) monthlyWard[w] = {};
+            if (!monthlyWard[w][key]) monthlyWard[w][key] = 0;
+            monthlyWard[w][key] += val;
+          }
+        });
+
+        const sortedMonths = Object.keys(monthlyCity).sort();
+        const monthLabels = sortedMonths.map((k) => {
+          const [y, m] = k.split("-");
+          return (
+            [
+              "Jan",
+              "Feb",
+              "Mar",
+              "Apr",
+              "May",
+              "Jun",
+              "Jul",
+              "Aug",
+              "Sep",
+              "Oct",
+              "Nov",
+              "Dec",
+            ][parseInt(m) - 1] +
+            " " +
+            y.slice(2)
+          );
+        });
+
+        // Get top wards for comparison default
+        const wardTotals = {};
+        permits.forEach((p) => {
+          if (p._ward) {
+            wardTotals[p._ward] =
+              (wardTotals[p._ward] || 0) + (mk === "units" ? p._units : 1);
+          }
+        });
+        const topWards = Object.entries(wardTotals)
+          .sort((a, b) => b[1] - a[1])
+          .slice(0, 5)
+          .map((e) => parseInt(e[0]));
+        if (!selectedCompareWards.length)
+          selectedCompareWards = topWards.slice(0, 3);
+
+        // All wards sorted
+        const allWards = Object.keys(wardTotals)
+          .map(Number)
+          .sort((a, b) => a - b);
+
+        // Build HTML
+        let html = `
+    <div class="trends-section">
+      <h2>Citywide ${label} by Month</h2>
+      <div class="trends-sub">Total across all 50 wards for the loaded date range</div>
+      <div class="chart-container"><canvas id="cityChart" height="220"></canvas></div>
+    </div>
+
+    <div class="trends-section">
+      <h2>Compare Wards</h2>
+      <div class="trends-sub">Select up to 5 wards to compare side by side</div>
+      <div class="ward-select-row">
+        <select id="addWardSelect"><option value="">+ Add ward...</option>${allWards.map((w) => `<option value="${w}">Ward ${w} (${(wardTotals[w] || 0).toLocaleString()} ${label.toLowerCase()})</option>`).join("")}</select>
+        <div id="wardChips"></div>
+      </div>
+      <div id="compareColorsLegend" class="compare-colors"></div>
+      <div class="chart-container fixed-h"><canvas id="wardChart"></canvas></div>
+    </div>
+
+    <div class="trends-section">
+      <h2>Annual Summary</h2>
+      <div class="trends-sub">Year-over-year totals</div>
+      <div class="chart-container"><canvas id="yearChart" height="180"></canvas></div>
+    </div>
+  `;
+
+        document.getElementById("trendsContent").innerHTML = html;
+
+        // Wire up ward selector
+        document
+          .getElementById("addWardSelect")
+          .addEventListener("change", function () {
+            const w = parseInt(this.value);
+            if (
+              w &&
+              !selectedCompareWards.includes(w) &&
+              selectedCompareWards.length < 5
+            ) {
+              selectedCompareWards.push(w);
+              renderWardComparison(sortedMonths, monthLabels, monthlyWard, mk);
+            }
+            this.value = "";
+          });
+
+        // ── City Chart ──
+        if (cityChart) cityChart.destroy();
+        const cityCtx = document.getElementById("cityChart").getContext("2d");
+        cityChart = new Chart(cityCtx, {
+          type: "bar",
+          data: {
+            labels: monthLabels,
+            datasets: [
+              {
+                label: label,
+                data: sortedMonths.map((k) => monthlyCity[k] || 0),
+                backgroundColor: "rgba(249,115,22,0.6)",
+                borderColor: "#f97316",
+                borderWidth: 1,
+                borderRadius: 3,
+              },
+            ],
+          },
+          options: {
+            responsive: true,
+            plugins: { legend: { display: false } },
+            scales: {
+              x: { ticks: { maxRotation: 45, font: { size: 10 } } },
+              y: { beginAtZero: true, ticks: { font: { size: 10 } } },
+            },
+          },
+        });
+
+        // ── Year Chart ──
+        const yearlyData = {};
+        permits.forEach((p) => {
+          if (!p.issue_date) return;
+          const y = new Date(p.issue_date).getFullYear();
+          if (!yearlyData[y]) yearlyData[y] = 0;
+          yearlyData[y] += mk === "units" ? p._units : 1;
+        });
+        const years = Object.keys(yearlyData).sort();
+        const yearCtx = document.getElementById("yearChart").getContext("2d");
+        new Chart(yearCtx, {
+          type: "bar",
+          data: {
+            labels: years,
+            datasets: [
+              {
+                label: label,
+                data: years.map((y) => yearlyData[y] || 0),
+                backgroundColor: "rgba(59,130,246,0.6)",
+                borderColor: "#3b82f6",
+                borderWidth: 1,
+                borderRadius: 4,
+              },
+            ],
+          },
+          options: {
+            responsive: true,
+            plugins: { legend: { display: false } },
+            scales: { y: { beginAtZero: true } },
+          },
+        });
+
+        // ── Ward Comparison ──
+        renderWardComparison(sortedMonths, monthLabels, monthlyWard, mk);
+      }
+
+      function renderWardComparison(
+        sortedMonths,
+        monthLabels,
+        monthlyWard,
+        mk,
+      ) {
+        const label = mk === "permits" ? "Permits" : "Est. Units";
+
+        // Render chips
+        const chipsEl = document.getElementById("wardChips");
+        if (chipsEl) {
+          chipsEl.innerHTML = selectedCompareWards
+            .map(
+              (w, i) =>
+                `<span class="ward-chip" onclick="removeCompareWard(${w})" style="border-left:3px solid ${WARD_COLORS[i % WARD_COLORS.length]};">Ward ${w} ×</span>`,
+            )
+            .join("");
+        }
+
+        // Color legend
+        const legendEl = document.getElementById("compareColorsLegend");
+        if (legendEl) {
+          legendEl.innerHTML = selectedCompareWards
+            .map(
+              (w, i) =>
+                `<span class="color-chip"><span class="color-dot" style="background:${WARD_COLORS[i % WARD_COLORS.length]};"></span>Ward ${w}</span>`,
+            )
+            .join("");
+        }
+
+        if (wardChart) wardChart.destroy();
+        const ctx = document.getElementById("wardChart");
+        if (!ctx) return;
+
+        const datasets = selectedCompareWards.map((w, i) => ({
+          label: `Ward ${w}`,
+          data: sortedMonths.map(
+            (k) => (monthlyWard[w] && monthlyWard[w][k]) || 0,
+          ),
+          borderColor: WARD_COLORS[i % WARD_COLORS.length],
+          backgroundColor: WARD_COLORS[i % WARD_COLORS.length] + "22",
+          fill: true,
+          tension: 0.3,
+          borderWidth: 2,
+          pointRadius: 2,
+        }));
+
+        wardChart = new Chart(ctx.getContext("2d"), {
+          type: "line",
+          data: { labels: monthLabels, datasets },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: { mode: "index", intersect: false },
+            plugins: { legend: { display: false } },
+            scales: {
+              x: { ticks: { maxRotation: 45, font: { size: 10 } } },
+              y: { beginAtZero: true, ticks: { font: { size: 10 } } },
+            },
+          },
+        });
+      }
+
+      function removeCompareWard(w) {
+        selectedCompareWards = selectedCompareWards.filter((x) => x !== w);
+        // Re-render just the ward comparison part
+        const mk = currentMetric;
+        const monthlyWard = {};
+        permits.forEach((p) => {
+          if (!p.issue_date || !p._ward) return;
+          const d = new Date(p.issue_date);
+          const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+          if (!monthlyWard[p._ward]) monthlyWard[p._ward] = {};
+          if (!monthlyWard[p._ward][key]) monthlyWard[p._ward][key] = 0;
+          monthlyWard[p._ward][key] += mk === "units" ? p._units : 1;
+        });
+        const monthlyCity = {};
+        permits.forEach((p) => {
+          if (!p.issue_date) return;
+          const d = new Date(p.issue_date);
+          const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+          if (!monthlyCity[key]) monthlyCity[key] = 0;
+          monthlyCity[key] += mk === "units" ? p._units : 1;
+        });
+        const sortedMonths = Object.keys(monthlyCity).sort();
+        const monthLabels = sortedMonths.map((k) => {
+          const [y, m] = k.split("-");
+          return (
+            [
+              "Jan",
+              "Feb",
+              "Mar",
+              "Apr",
+              "May",
+              "Jun",
+              "Jul",
+              "Aug",
+              "Sep",
+              "Oct",
+              "Nov",
+              "Dec",
+            ][parseInt(m) - 1] +
+            " " +
+            y.slice(2)
+          );
+        });
+        renderWardComparison(sortedMonths, monthLabels, monthlyWard, mk);
+      }
+
+      init();
+    </script>
+  </body>
+</html>
