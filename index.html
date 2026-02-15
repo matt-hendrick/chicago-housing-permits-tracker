@@ -673,7 +673,7 @@
         Deduped by PIN. For accurate, human-audited data see
         <a href="https://www.chicagocityscape.com/permits.php" target="_blank"
           >Chicago Cityscape</a
-        >. These estimates captured 80–95% of the actual counts reported in
+        >. These estimates captured 73–92% of the actual counts reported in
         <a
           href="https://www.stevencanplan.com/2025/02/fair-share-how-many-new-homes-were-permitted-in-your-chicago-ward/"
           target="_blank"
@@ -824,11 +824,32 @@
       const WORD_PATTERN = Object.keys(WORD_NUMS)
         .sort((a, b) => b.length - a.length)
         .join("|");
+      const TENS_ONES =
+        "twenty-eight|twenty-seven|twenty-six|twenty-five|twenty-four|twenty-three|twenty-two|twenty-one|nineteen|eighteen|seventeen|sixteen|fifteen|fourteen|thirteen|twelve|eleven|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|ten|nine|eight|seven|six|five|four|three|two|one";
+
+      function parseCompoundWordNum(text) {
+        const m = text.match(
+          new RegExp(
+            "(?:(" +
+              TENS_ONES +
+              ")[\\s-]+)?hundred(?:[\\s-]+(" +
+              TENS_ONES +
+              "))?",
+            "i",
+          ),
+        );
+        if (!m) return null;
+        const multiplier = WORD_NUMS[(m[1] || "one").toLowerCase()] || 1;
+        const remainder = WORD_NUMS[(m[2] || "").toLowerCase()] || 0;
+        return multiplier * 100 + remainder;
+      }
 
       // ── Unit Extraction ──
       function extractUnits(desc) {
         if (!desc) return 0;
         const s = desc.toUpperCase();
+
+        // ── Skip filters ──
         if (
           /^(SCAFFOLD|SIGN |CANOPY|AWNING|CRANE|ELEVATOR|FIRE ALARM|MECHANICAL |HVAC|LINE VOLTAGE|HOIST)/.test(
             s,
@@ -841,13 +862,20 @@
           )
         )
           return 0;
-        if (/^REVISION\b/.test(s)) return 0;
+        if (/^REVIS(?:ION|E)\b/.test(s)) return 0;
+        if (/\bREVISION\s+TO\s+PERMIT\b/.test(s)) return 0;
         if (
-          /\bFOUNDATION\s*(ONLY|PERMIT|PHASE)\b/.test(s) &&
+          /\bFOUNDATIONS?\s*(ONLY|PERMIT|PHASE)\b/.test(s) &&
           !/\bFULL\s*(BUILDING|PERMIT)\b/.test(s)
         )
           return 0;
-        if (/^FOUNDATION\b/.test(s)) return 0;
+        if (/^FOUNDATIONS?\b/.test(s)) return 0;
+        // Caissons-only permits (early phase — full building permit issued later)
+        if (
+          /\bCAISSONS?\s+ONLY\b/.test(s) &&
+          !/\bFULL\s*(BUILDING|PERMIT)\b/.test(s)
+        )
+          return 0;
         if (
           /^(ELECTRICAL|PLUMBING|FIRE ALARM|FIRE SUPPRESSION|SPRINKLER|VENTILATION|HVAC)\b/.test(
             s,
@@ -861,43 +889,110 @@
           !/\bERECT\b/.test(s)
         )
           return 0;
+        if (/\b(CELL TOWER|ANTENNA|SOLAR)\b/.test(s)) return 0;
         if (
-          /\b(PARKING GARAGE|PARKING STRUCTURE|PARKING DECK|CELL TOWER|ANTENNA|SOLAR)\b/.test(
+          /\b(PARKING GARAGE|PARKING STRUCTURE|PARKING DECK)\b/.test(s) &&
+          !/DWELLING|D\.?\s*U\.?\b|APARTMENT|\bRESIDENTIAL\b|\d+\s*UNIT/.test(
             s,
           )
         )
           return 0;
 
+        // ── Extraction patterns (priority order) ──
         let m;
+
+        // P1a: X DWELLING UNIT (but not "SECTION X DWELLING UNIT")
         m = s.match(/(\d+)\s*DWELLING\s*UNIT/);
+        if (m) {
+          const prefix = s.slice(0, m.index);
+          if (!/SECTION\s*$/.test(prefix)) return parseInt(m[1]);
+        }
+
+        // P1b: X D.U. (including DU'S, D.U.'S)
+        m = s.match(/(\d+)\s*D\.?\s*U\.?(?:\s|,|;|\.|'|$)/);
         if (m) return parseInt(m[1]);
-        m = s.match(/(\d+)\s*D\.?\s*U\.?(?:\s|,|;|\.|$)/);
-        if (m) return parseInt(m[1]);
+
+        // P2: X-UNIT(S) BUILDING/RESIDENTIAL/etc. (expanded qualifier list)
         m = s.match(
-          /(\d+)[\s-]*UNIT\s+(?:BUILDING|RESIDENTIAL|MIXED[\s-]*USE|MASONRY|FRAME|CONDO|BRICK|WOOD)/,
+          /(\d+)[\s-]*UNITS?\s+(?:BUILDING|RESIDENTIAL|MIXED[\s-]*USE|MASONRY|FRAME|CONDO|BRICK|WOOD|MULTI[\s-]*FAMILY|SENIOR|INDEPENDENT|AFFORDABLE|HIGH[\s-]*RISE|LIVE[\s-]*WORK|TRANSIT|WORKFORCE|SRO|APARTMENT|TOWNHOME|TOWNHOUSE|SPRINKLERED|MODULAR)/,
         );
         if (m) return parseInt(m[1]);
+
+        // P2b: X STORY/Y UNIT (slash separator)
+        m = s.match(
+          /\d+[\s-]*STOR(?:Y|IES)\s*\/\s*(\d+)\s*(?:UNITS?|D\.?\s*U)/,
+        );
+        if (m) return parseInt(m[1]);
+
+        // P2c: X UNIT(S), (comma after UNIT)
+        m = s.match(/(\d+)[\s-]*UNITS?\s*,/);
+        if (m) return parseInt(m[1]);
+
+        // P3: CONTAINING X UNITS/APARTMENTS
         m = s.match(
           /CONTAIN(?:ING|S)\s+(\d+)\s+(?:UNIT|APARTMENT|RESIDENTIAL)/i,
         );
         if (m) return parseInt(m[1]);
+
+        // P3b: X TOTAL [RESIDENTIAL] UNITS
+        m = s.match(/(\d+)\s+TOTAL\s+(?:RESIDENTIAL\s+)?UNITS?\b/);
+        if (m) return parseInt(m[1]);
+
+        // P4: X-FLAT
         m = s.match(/(\d+)[\s-]*FLAT/);
         if (m) return parseInt(m[1]);
+
+        // P5: X CONDO UNIT
         m = s.match(/(\d+)\s*CONDO(?:MINIUM)?\s*UNIT/);
         if (m) return parseInt(m[1]);
-        m = s.match(/(\d+)\s+APARTMENT/);
+
+        // P6: X [RESIDENTIAL] APARTMENT (including misspellings)
+        m = s.match(/(\d+)\s+(?:RESIDENTIAL\s+)?APA?RT(?:MENT|EMENT)/);
         if (m) return parseInt(m[1]);
+
+        // P7: X RESIDENTIAL UNIT
         m = s.match(/(\d+)\s+RESIDENTIAL\s+UNIT/);
         if (m) return parseInt(m[1]);
+
+        // P8: X TOWNHOUSE/TOWNHOME/ROWHOME
         m = s.match(/(\d+)\s+(?:TOWN[\s-]*(?:HOUSE|HOME)|ROW[\s-]*HOME)/);
         if (m) return parseInt(m[1]);
+
+        // P8b: X SRO (Single Room Occupancy)
+        m = s.match(/(\d+)\s+SRO\b/);
+        if (m) return parseInt(m[1]);
+
+        // P9: X STORY ... Y DWELLING/D.U.
         m = s.match(
-          /\d+\s+STOR(?:Y|IES).+?(\d+)\s+(?:DWELLING|D\.?\s*U\.?(?:\s|,|;|\.|$))/,
+          /\d+\s+STOR(?:Y|IES).+?(\d+)\s+(?:DWELLING|D\.?\s*U\.?(?:\s|,|;|\.|'|$))/,
         );
         if (m) return parseInt(m[1]);
+
+        // P9b: (X UNITS) — parenthesized unit count
+        m = s.match(
+          /\(\s*(\d+)\s+(?:UNITS?|DWELLING|APARTMENT|D\.?\s*U\.?)\s*\)/,
+        );
+        if (m) return parseInt(m[1]);
+
+        // P10: Word-number patterns
         const lower = desc.toLowerCase();
+        // P10a: Compound word-numbers ("one hundred ten dwelling unit")
+        const compoundRe = new RegExp(
+          "(?:" +
+            TENS_ONES +
+            ")[\\s-]+hundred(?:[\\s-]+(?:" +
+            TENS_ONES +
+            "))?[\\s-]+(?:dwelling|d\\.?\\s*u|flat|units?)",
+          "i",
+        );
+        m = lower.match(compoundRe);
+        if (m) {
+          const n = parseCompoundWordNum(m[0]);
+          if (n) return n;
+        }
+        // P10b: Simple word-numbers ("three unit", "six dwelling")
         const wre = new RegExp(
-          "(" + WORD_PATTERN + ")\\s*[-\\s]?(?:dwelling|d\\.?\\s*u|flat)",
+          "(" + WORD_PATTERN + ")\\s*[-\\s]?(?:dwelling|d\\.?\\s*u|flat|units?)",
           "i",
         );
         m = lower.match(wre);
@@ -905,12 +1000,16 @@
           const n = WORD_NUMS[m[1].toLowerCase()];
           if (n) return n;
         }
+
+        // P12: Single family
         if (
           /(?:SINGLE[\s-]*FAMILY|S\.?\s*F\.?\s*R\.?|SINGLE\s+DETACHED|1[\s-]*FAMILY|ONE[\s-]*FAMILY)/.test(
             s,
           )
         )
           return 1;
+
+        // P13: Fallback ERECT/CONSTRUCT/BUILD ... RESIDENCE/HOME/HOUSE
         if (
           /(?:ERECT|CONSTRUCT|BUILD)\b.*?(?:RESIDENTIAL\s+BUILDING|RESIDENCE|HOME|HOUSE)\b/.test(
             s,
@@ -918,8 +1017,15 @@
           !/\d+\s*(?:DWELLING|D\.?\s*U|UNIT|APARTMENT|FLAT|CONDO)/.test(s)
         )
           return 1;
+
+        // P14: PROPOSED X DWELLING/D.U.
         m = s.match(/PROPOSED.*?(\d+)\s*(?:DWELLING|D\.?\s*U)/);
         if (m) return parseInt(m[1]);
+
+        // P15: Bare X UNITS (low priority fallback)
+        m = s.match(/(\d+)\s+UNITS?\b/);
+        if (m && parseInt(m[1]) > 1) return parseInt(m[1]);
+
         return 0;
       }
 
@@ -941,6 +1047,16 @@
         return isNaN(n) ? 0 : n;
       }
 
+      function normalizePIN(pinStr) {
+        if (!pinStr) return "";
+        const cleaned = pinStr.replace(/\s+/g, "");
+        const parts = cleaned
+          .split(/[|;,]/)
+          .filter(Boolean)
+          .sort();
+        return parts.join("|");
+      }
+
       function deduplicateByPIN(raw) {
         // Dedup within each year — same PIN in different years = different projects
         const byYear = {};
@@ -952,13 +1068,16 @@
         const results = [];
         Object.values(byYear).forEach((yearPermits) => {
           const m = new Map();
+          let counter = 0;
           yearPermits.forEach((p) => {
-            const pin = (p.pin_list || p.pin1 || p.pin || "").trim();
+            const pin = normalizePIN(
+              p.pin_list || p.pin1 || p.pin || "",
+            );
             const addr =
               `${p.street_number || ""}_${p.street_direction || ""}_${p.street_name || ""}`.trim();
             const key = pin || addr;
             if (!key || key === "__") {
-              m.set("_nk_" + m.size, p);
+              m.set("_nk_" + counter++, p);
               return;
             }
             const existing = m.get(key);

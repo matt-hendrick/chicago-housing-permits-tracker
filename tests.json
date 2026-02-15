@@ -1,0 +1,287 @@
+[
+  {
+    "description": "ERECT 3 STORY, 6 DWELLING UNIT BUILDING",
+    "expected_units": 6,
+    "notes": "Standard pattern P1a"
+  },
+  {
+    "description": "HOIST PERMIT FOR A CHAMPION US8000 DUAL CAR HOIST",
+    "expected_units": 0,
+    "notes": "Must not match DU in DUAL — was a major bug"
+  },
+  {
+    "description": "ELECTRICAL WORK FOR 500 UNIT BUILDING",
+    "expected_units": 0,
+    "notes": "Sub-permit referencing building size"
+  },
+  {
+    "description": "REVISION TO PERMIT 100976552 TO CHANGE FROM 4 TO 6 DWELLING UNITS",
+    "expected_units": 0,
+    "notes": "Revision permits excluded (starts with REVISION)"
+  },
+  {
+    "description": "ERECT SINGLE FAMILY HOME",
+    "expected_units": 1,
+    "notes": "SFH pattern P12"
+  },
+  {
+    "description": "FOUNDATION ONLY FOR 12 DWELLING UNIT BUILDING",
+    "expected_units": 0,
+    "notes": "Foundation phase excluded"
+  },
+  {
+    "description": "ERECT 3 STORY, 6 D.U. BUILDING",
+    "expected_units": 6,
+    "notes": "D.U. abbreviation"
+  },
+  {
+    "description": "ERECT 12-UNIT RESIDENTIAL BUILDING",
+    "expected_units": 12,
+    "notes": "X-UNIT RESIDENTIAL pattern"
+  },
+  {
+    "description": "CONSTRUCT BUILDING CONTAINING 8 UNITS",
+    "expected_units": 8,
+    "notes": "CONTAINING X UNITS"
+  },
+  {
+    "description": "ERECT 3-FLAT",
+    "expected_units": 3,
+    "notes": "Chicago flat terminology"
+  },
+  {
+    "description": "ERECT 4 CONDO UNITS",
+    "expected_units": 4,
+    "notes": "Condo units"
+  },
+  {
+    "description": "ERECT 12 APARTMENTS",
+    "expected_units": 12,
+    "notes": "Apartment count"
+  },
+  {
+    "description": "ERECT 8 RESIDENTIAL UNITS",
+    "expected_units": 8,
+    "notes": "Residential units"
+  },
+  {
+    "description": "CONSTRUCT 3 TOWNHOUSES",
+    "expected_units": 3,
+    "notes": "Townhouse count"
+  },
+  {
+    "description": "ERECT 3 STORY 2 DWELLING UNIT BUILDING",
+    "expected_units": 2,
+    "notes": "Story count first, then units (P9)"
+  },
+  {
+    "description": "THREE DWELLING UNITS",
+    "expected_units": 3,
+    "notes": "Word number (P10)"
+  },
+  {
+    "description": "ERECT RESIDENCE",
+    "expected_units": 1,
+    "notes": "Fallback residence pattern (P13)"
+  },
+  {
+    "description": "PROPOSED 6 DWELLING UNITS",
+    "expected_units": 6,
+    "notes": "PROPOSED pattern (P14)"
+  },
+  {
+    "description": "SCAFFOLD PERMIT FOR BUILDING",
+    "expected_units": 0,
+    "notes": "Scaffold skip filter"
+  },
+  {
+    "description": "PLUMBING FOR 200 UNIT BUILDING",
+    "expected_units": 0,
+    "notes": "Plumbing sub-permit skip"
+  },
+  {
+    "description": "PARKING GARAGE CONSTRUCTION",
+    "expected_units": 0,
+    "notes": "Non-housing skip"
+  },
+  {
+    "description": "INTERIOR DEMOLITION OF 5 UNITS",
+    "expected_units": 0,
+    "notes": "Interior work skip"
+  },
+  {
+    "description": "ERECT 4 UNIT MIXED-USE BUILDING",
+    "expected_units": 4,
+    "notes": "Mixed-use building"
+  },
+  {
+    "description": "ERECT S.F.R.",
+    "expected_units": 1,
+    "notes": "S.F.R. abbreviation"
+  },
+  {
+    "description": "ERECT 1-FAMILY HOME",
+    "expected_units": 1,
+    "notes": "1-FAMILY pattern"
+  },
+  {
+    "description": "DDS 2019 CBC: CAISSONS ONLY (VERTICAL PENETRATION ONLY) PERMIT FOR THE NEW CONSTRUCTION OF A 72 STORY HIGH RISE RESIDENTIAL BUILDING WITH 635 DWELLING UNITS",
+    "expected_units": 0,
+    "notes": "Caissons-only permit — skipped (phase permit, full building issued later)"
+  },
+  {
+    "description": "DDS 2019 CBC: FULL BUILDING PERMIT NEW 27 STORY RESIDENTIAL APARTMENT BUILDING WITH 327 DWELLING UNITS (CAISSONS ONLY PERMIT 100949552)",
+    "expected_units": 327,
+    "notes": "Full building permit referencing previous caissons permit — should extract units"
+  },
+  {
+    "description": "DDS 2019 CBC: REVISION TO PERMIT 100984989 TO REVISE UNIT CONFIGURATION OF SECTION 504 DWELLING UNITS AND RELOCATION OF PARKING",
+    "expected_units": 0,
+    "notes": "Revision permit with Section 504 accessibility code — not 504 units"
+  },
+  {
+    "description": "(DIRECT DEVELOPER SERVICES / 2019 CBC)  REVISION TO PERMIT 100957442 FOR MODIFICATIONS TO DRYER EXHAUST",
+    "expected_units": 0,
+    "notes": "Revision permit buried after DDS prefix"
+  },
+  {
+    "description": "***DIRECT DEVELOPER SERVICES*** FOUNDATION AND TWO (2) BASEMENT LEVELS OF PARKING FOR A PROPOSED 27 STORY RESIDENTIAL BUILDING WITH 411 DWELLING UNITS",
+    "expected_units": 411,
+    "notes": "Foundation-and-basement permit — units extracted, dedup by PIN prevents double-count"
+  },
+  {
+    "description": "DIRECT DEVELOPER SERVICES - FOUNDATION AND MEP BASEMENT ONLY FOR NEW 19 STORY 287 DU RESIDENTIAL STRUCTURE",
+    "expected_units": 287,
+    "notes": "Foundation and MEP basement — units extracted, dedup by PIN prevents double-count"
+  },
+  {
+    "description": "DDS 2019 CBC: SHALLOW CONCRETE, PARTIAL SUPERSTRUCTURE, PARTIAL MEP WORK UP TO THE 4TH FLOOR - FOR PROPOSED 28 STORY BUILDING WITH 350 DWELLING UNITS",
+    "expected_units": 350,
+    "notes": "Partial superstructure permit — units extracted, dedup by PIN handles it"
+  },
+  {
+    "description": "REVISE LAYOUT OF GROUND FLOOR RESIDENTIAL UNITS FOR: NEW 5-STORY 14-UNIT MULTI-FAMILY BUILDING",
+    "expected_units": 0,
+    "notes": "Starts with REVISE — should be skipped"
+  },
+  {
+    "description": "PROPOSED 4 STORY/2 UNIT RESIDENCE W/BASEMENT AND ROOFDECK",
+    "expected_units": 2,
+    "notes": "Slash separator between STORY and UNIT — common Chicago format"
+  },
+  {
+    "description": "SPR 2019 CBC NEW CONSTRUCTION 4 STORY/32 UNIT RESIDENTIAL BUILDING",
+    "expected_units": 32,
+    "notes": "Slash separator with larger count"
+  },
+  {
+    "description": "DDS: NEW CONSTRUCTION 12 STORY RESIDENTIAL. 303 RESIDENTIAL APARTMENTS. 10 STORIES OF RESIDENTIAL",
+    "expected_units": 303,
+    "notes": "X RESIDENTIAL APARTMENTS pattern"
+  },
+  {
+    "description": "NEW CONSTRUCTION OF 5-STORY BUILDING WITH 28 SRO UNITS",
+    "expected_units": 28,
+    "notes": "SRO (Single Room Occupancy) units"
+  },
+  {
+    "description": "NEW CONSTRUCTION OF AN 18-STORY RESIDENTIAL APARTMENT BUILDING (196 DWELLING UNITS)",
+    "expected_units": 196,
+    "notes": "Parenthesized dwelling units"
+  },
+  {
+    "description": "NEW CONSTRUCTION OF A 4-STORY RESIDENTIAL APARTMENT BUILDING (125 DWELLING UNITS)",
+    "expected_units": 125,
+    "notes": "Parenthesized dwelling units"
+  },
+  {
+    "description": "ERECT 32 UNIT MULTI-FAMILY RESIDENTIAL BUILDING",
+    "expected_units": 32,
+    "notes": "P2 expanded qualifier — MULTI-FAMILY"
+  },
+  {
+    "description": "NEW 73 UNIT INDEPENDENT SENIOR APARTMENT BUILDING",
+    "expected_units": 73,
+    "notes": "P2 expanded qualifier — INDEPENDENT"
+  },
+  {
+    "description": "ERECT 50 UNIT AFFORDABLE HOUSING BUILDING",
+    "expected_units": 50,
+    "notes": "P2 expanded qualifier — AFFORDABLE"
+  },
+  {
+    "description": "FULL BUILDING PERMIT FOR SPRINKLERED 6-STORY, 40 DWELLING UNIT MULTI-FAMILY RESIDENTIAL BUILDING",
+    "expected_units": 40,
+    "notes": "Full building permit with DWELLING UNIT — not filtered"
+  },
+  {
+    "description": "FOUNDATION PERMIT FOR 64 DWELLING UNIT BUILDING",
+    "expected_units": 0,
+    "notes": "Foundation permit — should be skipped"
+  },
+  {
+    "description": "2019 CBC: FOUNDATIONS ONLY PERMIT FOR NEW CONSTRUCTION OF A 5 STORY BUILDING WITH 68 DWELLING UNITS",
+    "expected_units": 0,
+    "notes": "Foundations only — should be skipped (note: FOUNDATIONS plural)"
+  },
+  {
+    "description": "DDS 2019 CBC: FULL BUILDING AND ASSOCIATED SITE WORK FOR A 21-STORY RESIDENTIAL APARTMENT BUILDING WITH 386 UNITS, PARKING GARAGE AND GROUND FLOOR RETAIL AS PER PLANS",
+    "expected_units": 386,
+    "notes": "UNITS with S + comma — was missed before UNITS? fix"
+  },
+  {
+    "description": "NEW CONSTRUCTION OF A 19-STORY RESIDENTIAL BUILDING WITH A TOTAL OF 164 UNITS OF WHICH 80 ARE EFFICIENCY",
+    "expected_units": 164,
+    "notes": "Bare X UNITS fallback pattern"
+  },
+  {
+    "description": "NEW CONSTRUCTION OF A THREE UNIT RESIDENTIAL BUILDING",
+    "expected_units": 3,
+    "notes": "Word-number THREE followed by UNIT (not just dwelling/d.u./flat)"
+  },
+  {
+    "description": "ERECT A 4 STORY, 6 UNIT APARMENT BUILDING",
+    "expected_units": 6,
+    "notes": "Misspelling APARMENT — covered by P6 fuzzy pattern"
+  },
+  {
+    "description": "DIRECT DEVELOPER SERVICES** NEW CONSTRUCTION 50 UNIT, 5 STORY RESIDENTIAL APARTMENT BUILDING",
+    "expected_units": 50,
+    "notes": "X UNIT, (comma) pattern"
+  },
+  {
+    "description": "ERECT A 4 STORY, 12 DWELLING UNIT FULLY SPRINKLERED MASONRY BUILDING WITH AN INTERIOR PARKING GARAGE",
+    "expected_units": 12,
+    "notes": "Mixed-use building with parking garage — not filtered"
+  },
+  {
+    "description": "SELF CERTIFICATION. 2019 CBC: ERECT A 3 STORY WITH BASEMENT RESIDENTIAL BUILDING WITH 3 DU'S PER PLANS.",
+    "expected_units": 3,
+    "notes": "D.U. with apostrophe-S plural (DU'S)"
+  },
+  {
+    "description": "NEW CONSTRUCTION OF A 33 STORY RESIDENTIAL APARTMENT BUILDING (343 TOTAL UNITS, INCLUDING 75 EFFICIENCY UNITS)",
+    "expected_units": 343,
+    "notes": "X TOTAL UNITS pattern in parens"
+  },
+  {
+    "description": "DDS 2019 CBC: NEW CONSTRUCTION MIXED USE BUILDING WITH 81 TOTAL RESIDENTIAL UNITS",
+    "expected_units": 81,
+    "notes": "X TOTAL RESIDENTIAL UNITS pattern"
+  },
+  {
+    "description": "CAISSONS ONLY FOR A 47 STORY RESIDENTIAL BUILDING TO INCLUDE PARKING (25 SPACES), RETAIL, HOTEL (239 ROOMS) AND APARTMENTS (607)",
+    "expected_units": 0,
+    "notes": "Caissons-only permit — skipped even with APARTMENTS (607)"
+  },
+  {
+    "description": "NEW CONSTRUCTION OF A SIX-STORY, ONE HUNDRED TEN DWELLING UNIT RESIDENTIAL CONDOMINIUM BUILDING",
+    "expected_units": 110,
+    "notes": "Compound word-number — ONE HUNDRED TEN = 110"
+  },
+  {
+    "description": "ERECT TWO HUNDRED UNIT APARTMENT BUILDING",
+    "expected_units": 200,
+    "notes": "Compound word-number — TWO HUNDRED = 200"
+  }
+]
