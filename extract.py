@@ -55,17 +55,26 @@ def extract_units(desc):
         return 0
     if re.match(r'^REVIS(?:ION|E)\b', s):
         return 0
-    # Revision permits buried after DDS/other prefix
-    if re.search(r'\bREVISION\s+TO\s+PERMIT\b', s):
+    # Revision permits buried after DDS/other prefix (including "REVISION TO FULL BUILDING PERMIT")
+    if re.search(r'\bREVISION\s+TO\b.{0,30}\bPERMIT\b', s):
         return 0
     # Foundation-only/phase permits (singular or plural)
-    if re.search(r'\bFOUNDATIONS?\s*(ONLY|PERMIT|PHASE)\b', s) and not re.search(r'\bFULL\s*(BUILDING|PERMIT)\b', s):
+    # But NOT references like "(FOUNDATION PERMIT #100978302)" which cite a separate permit
+    if re.search(r'\bFOUNDATIONS?\s*(ONLY|PERMIT|PHASE)\b', s) \
+       and not re.search(r'\bFULL\s*(BUILDING|PERMIT)\b', s) \
+       and not re.search(r'\bFOUNDATION\s+PERMIT\s*#?\s*\d', s):
         return 0
     if re.match(r'^FOUNDATIONS?\b', s):
         return 0
     # Caissons-only permits (early phase — full building permit issued later)
-    if re.search(r'\bCAISSONS?\s+ONLY\b', s) and not re.search(r'\bFULL\s*(BUILDING|PERMIT)\b', s):
+    # Exclude references: "CAISSONS ONLY PERMIT[TED] UNDER <number>" or "PRIOR PERMIT FOR CAISSONS ONLY"
+    if re.search(r'\bCAISSONS?\s+ONLY\b', s) \
+       and not re.search(r'\bFULL\s*(BUILDING|PERMIT)\b', s) \
+       and not re.search(r'\bCAISSONS?\s+ONLY\s+PERMIT(?:TED)?\s+UNDER\s+\d', s) \
+       and not re.search(r'PRIOR\s+PERMIT\s+FOR\s+CAISSONS?\s+ONLY\b', s):
         return 0
+    # NOTE: DDS phase permits (partial superstructure, foundation+scope) are NOT filtered here
+    # because many are the only permits for a project. Cross-year PIN dedup handles double-counting.
     if re.match(r'^(ELECTRICAL|PLUMBING|FIRE ALARM|FIRE SUPPRESSION|SPRINKLER|VENTILATION|HVAC)\b', s):
         return 0
     if re.search(r'\b(ELECTRICAL|PLUMBING|FIRE ALARM|ELEVATOR)\s+(WORK\s+)?FOR\b', s) and not re.search(r'\bERECT\b', s):
@@ -79,8 +88,8 @@ def extract_units(desc):
 
     # ── Extraction patterns (priority order) ──
 
-    # P1a: X DWELLING UNIT (but not "SECTION X DWELLING UNIT" which is an accessibility code reference)
-    m = re.search(r'(\d+)\s*DWELLING\s*UNIT', s)
+    # P1a: X DWELLING UNIT/TOTAL (including parenthesized (X), optional RESIDENTIAL prefix, hyphenated, DWELING misspelling)
+    m = re.search(r'\(?(\d+)\)?[\s-]*(?:RESIDENTIAL\s+)?DWELL?ING\s*(?:UNIT|TOTAL)', s)
     if m:
         # Check for "SECTION X" false positive (e.g., "SECTION 504 DWELLING UNITS")
         start = m.start()
@@ -88,14 +97,14 @@ def extract_units(desc):
         if not re.search(r'SECTION\s*$', prefix):
             return int(m.group(1))
 
-    # P1b: X D.U. (including DU'S, D.U.'S)
-    m = re.search(r'(\d+)\s*D\.?\s*U\.?(?:\s|,|;|\.|\'|$)', s)
+    # P1b: X D.U. (including DU'S, D.U.'S, hyphenated N-DU, parenthesized (N) D.U.)
+    m = re.search(r'\(?(\d+)\)?[\s-]*D\.?\s*U\.?(?:\s|,|;|\.|\'|$)', s)
     if m:
         return int(m.group(1))
 
-    # P2: X-UNIT(S) BUILDING/RESIDENTIAL/etc. (expanded qualifier list)
+    # P2: X-UNIT(S) BUILDING/RESIDENTIAL/etc. (expanded qualifier list, including parenthesized (X))
     m = re.search(
-        r'(\d+)[\s-]*UNITS?\s+(?:BUILDING|RESIDENTIAL|MIXED[\s-]*USE|MASONRY|FRAME|CONDO|BRICK|WOOD'
+        r'\(?(\d+)\)?[\s-]*UNITS?\s+(?:BUILDING|RESIDENTIAL|MIXED[\s-]*USE|MASONRY|FRAME|CONDO|BRICK|WOOD'
         r'|MULTI[\s-]*FAMILY|SENIOR|INDEPENDENT|AFFORDABLE|HIGH[\s-]*RISE|LIVE[\s-]*WORK'
         r'|TRANSIT|WORKFORCE|SRO|APARTMENT|TOWNHOME|TOWNHOUSE|SPRINKLERED|MODULAR)',
         s
@@ -108,8 +117,8 @@ def extract_units(desc):
     if m:
         return int(m.group(1))
 
-    # P2c: X UNIT(S), (comma after UNIT — "50 UNIT, 5 STORY RESIDENTIAL", "386 UNITS, PARKING")
-    m = re.search(r'(\d+)[\s-]*UNITS?\s*,', s)
+    # P2c: X UNIT(S), (comma after UNIT — "50 UNIT, 5 STORY RESIDENTIAL", "386 UNITS, PARKING", "(69) UNITS,")
+    m = re.search(r'\(?(\d+)\)?[\s-]*UNITS?\s*,', s)
     if m:
         return int(m.group(1))
 
@@ -118,7 +127,11 @@ def extract_units(desc):
     if m:
         return int(m.group(1))
 
-    # P3b: X TOTAL [RESIDENTIAL] UNITS
+    # P3b: X TOTAL ... DWELLING UNITS (bedroom breakdown variant)
+    m = re.search(r'(\d+)\s+TOTAL\s+(?:(?:ONE|TWO|THREE|FOUR|FIVE|SIX|\d+)[- ]BEDROOM|EFFICIENCY|STUDIO).+?DWELL?ING\s+UNIT', s)
+    if m:
+        return int(m.group(1))
+    # P3c: X TOTAL [RESIDENTIAL] UNITS
     m = re.search(r'(\d+)\s+TOTAL\s+(?:RESIDENTIAL\s+)?UNITS?\b', s)
     if m:
         return int(m.group(1))
@@ -133,13 +146,13 @@ def extract_units(desc):
     if m:
         return int(m.group(1))
 
-    # P6: X [RESIDENTIAL] APARTMENT (with optional intervening word, including misspellings)
-    m = re.search(r'(\d+)\s+(?:RESIDENTIAL\s+)?APA?RT(?:MENT|EMENT)', s)
+    # P6: X [qualifier] APARTMENT (with optional intervening words, including misspellings)
+    m = re.search(r'\(?(\d+)\)?\s+(?:(?:RESIDENTIAL|SUPPORTIVE\s+HOUSING)\s+)?APA?RT(?:MENT|EMENT)', s)
     if m:
         return int(m.group(1))
 
-    # P7: X RESIDENTIAL UNIT
-    m = re.search(r'(\d+)\s+RESIDENTIAL\s+UNIT', s)
+    # P7: X RESIDENTIAL UNIT (including parenthesized (X))
+    m = re.search(r'\(?(\d+)\)?\s+RESIDENTIAL\s+UNIT', s)
     if m:
         return int(m.group(1))
 
@@ -153,8 +166,18 @@ def extract_units(desc):
     if m:
         return int(m.group(1))
 
-    # P9: X STORY ... Y DWELLING/D.U.
-    m = re.search(r'\d+\s+STOR(?:Y|IES).+?(\d+)\s+(?:DWELLING|D\.?\s*U\.?(?:\s|,|;|\.|\'|$))', s)
+    # P8c: HOSTING (X) ... UNITS (CHA walk-up buildings)
+    m = re.search(r'HOSTING\s+\(?(\d+)\)?\s*.{0,60}UNITS?\b', s)
+    if m:
+        return int(m.group(1))
+
+    # P8d: XU RESIDENTIAL/BUILDING (informal "3U RESIDENTIAL" abbreviation)
+    m = re.search(r'\b(\d+)U\s+(?:RESIDENTIAL|BUILDING|MIXED)', s)
+    if m:
+        return int(m.group(1))
+
+    # P9: X STORY ... Y DWELLING/D.U. (including hyphenated N-DWELLING)
+    m = re.search(r'\d+[\s-]+STOR(?:Y|IES).+?(\d+)[\s-]+(?:DWELL?ING|D\.?\s*U\.?(?:\s|,|;|\.|\'|$))', s)
     if m:
         return int(m.group(1))
 
@@ -182,8 +205,12 @@ def extract_units(desc):
         if n:
             return n
 
-    # P12: Single family
-    if re.search(r'(?:SINGLE[\s-]*FAMILY|S\.?\s*F\.?\s*R\.?|SINGLE\s+DETACHED|1[\s-]*FAMILY|ONE[\s-]*FAMILY)', s):
+    # P11: DUPLEX = 2 units
+    if re.search(r'\bDUPLEX\b', s):
+        return 2
+
+    # P12: Single family / single dwelling
+    if re.search(r'(?:SINGLE[\s-]*FAMILY|S\.?\s*F\.?\s*R\.?|SINGLE\s+DETACHED|SINGLE[\s-]*DWELLING|1[\s-]*FAMILY|ONE[\s-]*FAMILY)', s):
         return 1
 
     # P13: Fallback ERECT/CONSTRUCT/BUILD ... RESIDENCE/HOME/HOUSE
@@ -192,14 +219,27 @@ def extract_units(desc):
         return 1
 
     # P14: PROPOSED X DWELLING/D.U.
-    m = re.search(r'PROPOSED.*?(\d+)\s*(?:DWELLING|D\.?\s*U)', s)
+    m = re.search(r'PROPOSED.*?(\d+)\s*(?:DWELL?ING|D\.?\s*U)', s)
     if m:
+        return int(m.group(1))
+
+    # P14b: Bare N-DWELLING (no UNIT suffix, e.g., "2-DWELLING BRICK/FRAME RESIDENCE")
+    m = re.search(r'(\d+)[\s-]+DWELL?ING\b(?!\s*(?:UNIT|TOTAL))', s)
+    if m and int(m.group(1)) > 1:
         return int(m.group(1))
 
     # P15: Bare X UNITS (low priority fallback — safe because sub-permit skip filters already ran)
     m = re.search(r'(\d+)\s+UNITS?\b', s)
     if m and int(m.group(1)) > 1:
         return int(m.group(1))
+
+    # P16: ADU / Coach House / Accessory Dwelling Unit / Additional Dwelling Unit = 1 unit
+    if re.search(r'\b(?:ADU|COACH\s*HOUSE|ACCESSORY\s*DWELLING|ADDITIONAL\s*DWELLING\s*UNIT)\b', s):
+        return 1
+
+    # P17: Bare "DWELLING UNIT" (singular, no preceding number) = 1 unit
+    if re.search(r'\bDWELLING\s+UNIT\b', s) and not re.search(r'\bDWELLING\s+UNITS\b', s):
+        return 1
 
     return 0
 
@@ -275,12 +315,47 @@ def run_extraction_multi(years):
         raw_counts[year] = len(raw)
         all_raw.extend(raw)
 
+    # Build permit number → raw description map for cross-permit lookup
+    permit_map = {}
+    for p in all_raw:
+        permit_map[p.get("permit_", "")] = p
+
     for p in all_raw:
         u = extract_units(p.get("work_description", ""))
         if u > UNIT_SANITY_CAP:
             u = 0
         p["_units"] = u
         p["_ward"] = int(p.get("ward") or 0)
+
+    # Cross-permit unit inheritance: full building permits with 0 units that
+    # reference prior caissons/foundation permits can inherit the unit count
+    # (excludes revision permits which reference existing permits for modifications)
+    for p in all_raw:
+        if p["_units"] == 0:
+            desc = (p.get("work_description") or "").upper()
+            if not re.search(r'\bFULL\s*(BUILDING|PERMIT)\b', desc):
+                continue
+            if re.search(r'\bREVIS', desc):
+                continue
+            # Find referenced permit numbers
+            refs = re.findall(r'(?:PERMIT|UNDER)\s*#?\s*(\d{9})', desc)
+            for ref_num in refs:
+                ref_permit = permit_map.get(ref_num)
+                if ref_permit:
+                    ref_desc = (ref_permit.get("work_description") or "").upper()
+                    # Extract units from referenced permit ignoring skip filters
+                    m = re.search(r'(\d+)\s*(?:RESIDENTIAL\s+)?DWELLING\s*UNIT', ref_desc)
+                    if not m:
+                        m = re.search(r'(\d+)\s*D\.?\s*U\.?(?:\s|,|;|\.|\'|$)', ref_desc)
+                    if not m:
+                        m = re.search(r'\(\s*(\d+)\s+(?:UNITS?|DWELLING|APARTMENT)\s*\)', ref_desc)
+                    if not m:
+                        m = re.search(r'(\d+)\s+(?:UNITS?|APARTMENTS?)\b', ref_desc)
+                    if m:
+                        inherited = int(m.group(1))
+                        if 0 < inherited <= UNIT_SANITY_CAP:
+                            p["_units"] = inherited
+                            break
 
     # Dedup across all years (cross-year dedup for same PIN)
     deduped = deduplicate_by_pin(all_raw)

@@ -667,18 +667,19 @@
       </div>
 
       <div class="caveat">
-        <strong>⚠ Rough estimates only.</strong> Units parsed via regex from
-        permit descriptions — not manually audited. Excludes revisions,
-        foundation-only, and sub-permits. Permits &gt;1,000 units capped to 0.
-        Deduped by PIN. For accurate, human-audited data see
+        <strong>⚠ Estimates, not audited data.</strong> Units parsed via regex
+        from permit descriptions. Excludes revisions, foundation-only, and
+        sub-permits. Permits &gt;1,000 units capped to 0. Deduped by PIN within
+        each year. For accurate, human-audited data see
         <a href="https://www.chicagocityscape.com/permits.php" target="_blank"
           >Chicago Cityscape</a
-        >. These estimates captured 73–92% of the actual counts reported in
+        >. These estimates capture ~96% of the actual counts reported in
         <a
           href="https://www.stevencanplan.com/2025/02/fair-share-how-many-new-homes-were-permitted-in-your-chicago-ward/"
           target="_blank"
           >this 2025 article from Steven Vance</a
-        >. Source:
+        >
+        (96–101% per year, 2022–2024). Source:
         <a
           href="https://data.cityofchicago.org/Buildings/Building-Permits/ydr8-5enu/about_data"
           target="_blank"
@@ -863,17 +864,24 @@
         )
           return 0;
         if (/^REVIS(?:ION|E)\b/.test(s)) return 0;
-        if (/\bREVISION\s+TO\s+PERMIT\b/.test(s)) return 0;
+        // Revision permits buried after DDS/other prefix (including "REVISION TO FULL BUILDING PERMIT")
+        if (/\bREVISION\s+TO\b.{0,30}\bPERMIT\b/.test(s)) return 0;
+        // Foundation-only/phase permits (singular or plural)
+        // But NOT references like "(FOUNDATION PERMIT #100978302)" which cite a separate permit
         if (
           /\bFOUNDATIONS?\s*(ONLY|PERMIT|PHASE)\b/.test(s) &&
-          !/\bFULL\s*(BUILDING|PERMIT)\b/.test(s)
+          !/\bFULL\s*(BUILDING|PERMIT)\b/.test(s) &&
+          !/\bFOUNDATION\s+PERMIT\s*#?\s*\d/.test(s)
         )
           return 0;
         if (/^FOUNDATIONS?\b/.test(s)) return 0;
         // Caissons-only permits (early phase — full building permit issued later)
+        // Exclude references: "CAISSONS ONLY PERMIT[TED] UNDER <number>" or "PRIOR PERMIT FOR CAISSONS ONLY"
         if (
           /\bCAISSONS?\s+ONLY\b/.test(s) &&
-          !/\bFULL\s*(BUILDING|PERMIT)\b/.test(s)
+          !/\bFULL\s*(BUILDING|PERMIT)\b/.test(s) &&
+          !/\bCAISSONS?\s+ONLY\s+PERMIT(?:TED)?\s+UNDER\s+\d/.test(s) &&
+          !/PRIOR\s+PERMIT\s+FOR\s+CAISSONS?\s+ONLY\b/.test(s)
         )
           return 0;
         if (
@@ -890,31 +898,32 @@
         )
           return 0;
         if (/\b(CELL TOWER|ANTENNA|SOLAR)\b/.test(s)) return 0;
+        // Parking structures — skip only if no residential content (allows mixed-use buildings)
         if (
           /\b(PARKING GARAGE|PARKING STRUCTURE|PARKING DECK)\b/.test(s) &&
-          !/DWELLING|D\.?\s*U\.?\b|APARTMENT|\bRESIDENTIAL\b|\d+\s*UNIT/.test(
-            s,
-          )
+          !/DWELLING|D\.?\s*U\.?\b|APARTMENT|\bRESIDENTIAL\b|\d+\s*UNIT/.test(s)
         )
           return 0;
 
         // ── Extraction patterns (priority order) ──
         let m;
 
-        // P1a: X DWELLING UNIT (but not "SECTION X DWELLING UNIT")
-        m = s.match(/(\d+)\s*DWELLING\s*UNIT/);
+        // P1a: X DWELLING UNIT/TOTAL (parenthesized, hyphenated, optional RESIDENTIAL, DWELING misspelling)
+        m = s.match(
+          /\(?(\d+)\)?[\s-]*(?:RESIDENTIAL\s+)?DWELL?ING\s*(?:UNIT|TOTAL)/,
+        );
         if (m) {
           const prefix = s.slice(0, m.index);
           if (!/SECTION\s*$/.test(prefix)) return parseInt(m[1]);
         }
 
-        // P1b: X D.U. (including DU'S, D.U.'S)
-        m = s.match(/(\d+)\s*D\.?\s*U\.?(?:\s|,|;|\.|'|$)/);
+        // P1b: X D.U. (including DU'S, D.U.'S, hyphenated N-DU, parenthesized (N) D.U.)
+        m = s.match(/\(?(\d+)\)?[\s-]*D\.?\s*U\.?(?:\s|,|;|\.|'|$)/);
         if (m) return parseInt(m[1]);
 
-        // P2: X-UNIT(S) BUILDING/RESIDENTIAL/etc. (expanded qualifier list)
+        // P2: X-UNIT(S) BUILDING/RESIDENTIAL/etc. (expanded qualifier list, parenthesized (X))
         m = s.match(
-          /(\d+)[\s-]*UNITS?\s+(?:BUILDING|RESIDENTIAL|MIXED[\s-]*USE|MASONRY|FRAME|CONDO|BRICK|WOOD|MULTI[\s-]*FAMILY|SENIOR|INDEPENDENT|AFFORDABLE|HIGH[\s-]*RISE|LIVE[\s-]*WORK|TRANSIT|WORKFORCE|SRO|APARTMENT|TOWNHOME|TOWNHOUSE|SPRINKLERED|MODULAR)/,
+          /\(?(\d+)\)?[\s-]*UNITS?\s+(?:BUILDING|RESIDENTIAL|MIXED[\s-]*USE|MASONRY|FRAME|CONDO|BRICK|WOOD|MULTI[\s-]*FAMILY|SENIOR|INDEPENDENT|AFFORDABLE|HIGH[\s-]*RISE|LIVE[\s-]*WORK|TRANSIT|WORKFORCE|SRO|APARTMENT|TOWNHOME|TOWNHOUSE|SPRINKLERED|MODULAR)/,
         );
         if (m) return parseInt(m[1]);
 
@@ -924,8 +933,8 @@
         );
         if (m) return parseInt(m[1]);
 
-        // P2c: X UNIT(S), (comma after UNIT)
-        m = s.match(/(\d+)[\s-]*UNITS?\s*,/);
+        // P2c: X UNIT(S), (comma after UNIT, including parenthesized (X))
+        m = s.match(/\(?(\d+)\)?[\s-]*UNITS?\s*,/);
         if (m) return parseInt(m[1]);
 
         // P3: CONTAINING X UNITS/APARTMENTS
@@ -934,7 +943,13 @@
         );
         if (m) return parseInt(m[1]);
 
-        // P3b: X TOTAL [RESIDENTIAL] UNITS
+        // P3b: X TOTAL ... DWELLING UNITS (bedroom breakdown variant)
+        m = s.match(
+          /(\d+)\s+TOTAL\s+(?:(?:ONE|TWO|THREE|FOUR|FIVE|SIX|\d+)[- ]BEDROOM|EFFICIENCY|STUDIO).+?DWELL?ING\s+UNIT/,
+        );
+        if (m) return parseInt(m[1]);
+
+        // P3c: X TOTAL [RESIDENTIAL] UNITS
         m = s.match(/(\d+)\s+TOTAL\s+(?:RESIDENTIAL\s+)?UNITS?\b/);
         if (m) return parseInt(m[1]);
 
@@ -946,12 +961,14 @@
         m = s.match(/(\d+)\s*CONDO(?:MINIUM)?\s*UNIT/);
         if (m) return parseInt(m[1]);
 
-        // P6: X [RESIDENTIAL] APARTMENT (including misspellings)
-        m = s.match(/(\d+)\s+(?:RESIDENTIAL\s+)?APA?RT(?:MENT|EMENT)/);
+        // P6: X [qualifier] APARTMENT (with optional intervening words, including misspellings)
+        m = s.match(
+          /\(?(\d+)\)?\s+(?:(?:RESIDENTIAL|SUPPORTIVE\s+HOUSING)\s+)?APA?RT(?:MENT|EMENT)/,
+        );
         if (m) return parseInt(m[1]);
 
-        // P7: X RESIDENTIAL UNIT
-        m = s.match(/(\d+)\s+RESIDENTIAL\s+UNIT/);
+        // P7: X RESIDENTIAL UNIT (including parenthesized (X))
+        m = s.match(/\(?(\d+)\)?\s+RESIDENTIAL\s+UNIT/);
         if (m) return parseInt(m[1]);
 
         // P8: X TOWNHOUSE/TOWNHOME/ROWHOME
@@ -962,9 +979,17 @@
         m = s.match(/(\d+)\s+SRO\b/);
         if (m) return parseInt(m[1]);
 
-        // P9: X STORY ... Y DWELLING/D.U.
+        // P8c: HOSTING (X) ... UNITS (CHA walk-up buildings)
+        m = s.match(/HOSTING\s+\(?(\d+)\)?\s*.{0,60}UNITS?\b/);
+        if (m) return parseInt(m[1]);
+
+        // P8d: XU RESIDENTIAL/BUILDING (informal "3U RESIDENTIAL" abbreviation)
+        m = s.match(/\b(\d+)U\s+(?:RESIDENTIAL|BUILDING|MIXED)/);
+        if (m) return parseInt(m[1]);
+
+        // P9: X STORY ... Y DWELLING/D.U. (including hyphenated N-DWELLING)
         m = s.match(
-          /\d+\s+STOR(?:Y|IES).+?(\d+)\s+(?:DWELLING|D\.?\s*U\.?(?:\s|,|;|\.|'|$))/,
+          /\d+[\s-]+STOR(?:Y|IES).+?(\d+)[\s-]+(?:DWELL?ING|D\.?\s*U\.?(?:\s|,|;|\.|'|$))/,
         );
         if (m) return parseInt(m[1]);
 
@@ -992,7 +1017,9 @@
         }
         // P10b: Simple word-numbers ("three unit", "six dwelling")
         const wre = new RegExp(
-          "(" + WORD_PATTERN + ")\\s*[-\\s]?(?:dwelling|d\\.?\\s*u|flat|units?)",
+          "(" +
+            WORD_PATTERN +
+            ")\\s*[-\\s]?(?:dwelling|d\\.?\\s*u|flat|units?)",
           "i",
         );
         m = lower.match(wre);
@@ -1001,9 +1028,12 @@
           if (n) return n;
         }
 
-        // P12: Single family
+        // P11: DUPLEX = 2 units
+        if (/\bDUPLEX\b/.test(s)) return 2;
+
+        // P12: Single family / single dwelling
         if (
-          /(?:SINGLE[\s-]*FAMILY|S\.?\s*F\.?\s*R\.?|SINGLE\s+DETACHED|1[\s-]*FAMILY|ONE[\s-]*FAMILY)/.test(
+          /(?:SINGLE[\s-]*FAMILY|S\.?\s*F\.?\s*R\.?|SINGLE\s+DETACHED|SINGLE[\s-]*DWELLING|1[\s-]*FAMILY|ONE[\s-]*FAMILY)/.test(
             s,
           )
         )
@@ -1018,13 +1048,29 @@
         )
           return 1;
 
-        // P14: PROPOSED X DWELLING/D.U.
-        m = s.match(/PROPOSED.*?(\d+)\s*(?:DWELLING|D\.?\s*U)/);
+        // P14: PROPOSED X DWELLING/D.U. (including DWELING misspelling)
+        m = s.match(/PROPOSED.*?(\d+)\s*(?:DWELL?ING|D\.?\s*U)/);
         if (m) return parseInt(m[1]);
+
+        // P14b: Bare N-DWELLING (no UNIT suffix, e.g., "2-DWELLING BRICK/FRAME RESIDENCE")
+        m = s.match(/(\d+)[\s-]+DWELL?ING\b(?!\s*(?:UNIT|TOTAL))/);
+        if (m && parseInt(m[1]) > 1) return parseInt(m[1]);
 
         // P15: Bare X UNITS (low priority fallback)
         m = s.match(/(\d+)\s+UNITS?\b/);
         if (m && parseInt(m[1]) > 1) return parseInt(m[1]);
+
+        // P16: ADU / Coach House / Accessory Dwelling Unit / Additional Dwelling Unit = 1 unit
+        if (
+          /\b(?:ADU|COACH\s*HOUSE|ACCESSORY\s*DWELLING|ADDITIONAL\s*DWELLING\s*UNIT)\b/.test(
+            s,
+          )
+        )
+          return 1;
+
+        // P17: Bare "DWELLING UNIT" (singular, no preceding number) = 1 unit
+        if (/\bDWELLING\s+UNIT\b/.test(s) && !/\bDWELLING\s+UNITS\b/.test(s))
+          return 1;
 
         return 0;
       }
@@ -1050,10 +1096,7 @@
       function normalizePIN(pinStr) {
         if (!pinStr) return "";
         const cleaned = pinStr.replace(/\s+/g, "");
-        const parts = cleaned
-          .split(/[|;,]/)
-          .filter(Boolean)
-          .sort();
+        const parts = cleaned.split(/[|;,]/).filter(Boolean).sort();
         return parts.join("|");
       }
 
@@ -1070,9 +1113,7 @@
           const m = new Map();
           let counter = 0;
           yearPermits.forEach((p) => {
-            const pin = normalizePIN(
-              p.pin_list || p.pin1 || p.pin || "",
-            );
+            const pin = normalizePIN(p.pin_list || p.pin1 || p.pin || "");
             const addr =
               `${p.street_number || ""}_${p.street_direction || ""}_${p.street_name || ""}`.trim();
             const key = pin || addr;

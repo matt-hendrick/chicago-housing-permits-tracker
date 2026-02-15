@@ -8,7 +8,7 @@ import os
 # Change to script directory
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
 
-from extract import run_extraction
+from extract import run_extraction, run_extraction_multi
 
 with open("ground_truth.json") as f:
     truth = json.load(f)
@@ -21,8 +21,11 @@ def run_comparison(years=None):
     overall_ours = 0
     overall_truth = 0
 
+    # Process all years together so cross-year permit references work
+    all_results = run_extraction_multi(years)
+
     for year in years:
-        result = run_extraction(year)
+        result = all_results[year]
         t = truth[year]
         ratio = (result["total_units"] / t["total_units"] * 100) if t["total_units"] else 0
 

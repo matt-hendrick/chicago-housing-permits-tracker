@@ -147,17 +147,17 @@
   {
     "description": "***DIRECT DEVELOPER SERVICES*** FOUNDATION AND TWO (2) BASEMENT LEVELS OF PARKING FOR A PROPOSED 27 STORY RESIDENTIAL BUILDING WITH 411 DWELLING UNITS",
     "expected_units": 411,
-    "notes": "Foundation-and-basement permit — units extracted, dedup by PIN prevents double-count"
+    "notes": "Foundation+basement phase permit — units extracted, cross-year dedup handles double-count"
   },
   {
     "description": "DIRECT DEVELOPER SERVICES - FOUNDATION AND MEP BASEMENT ONLY FOR NEW 19 STORY 287 DU RESIDENTIAL STRUCTURE",
     "expected_units": 287,
-    "notes": "Foundation and MEP basement — units extracted, dedup by PIN prevents double-count"
+    "notes": "Foundation+MEP phase permit — units extracted, cross-year dedup handles double-count"
   },
   {
     "description": "DDS 2019 CBC: SHALLOW CONCRETE, PARTIAL SUPERSTRUCTURE, PARTIAL MEP WORK UP TO THE 4TH FLOOR - FOR PROPOSED 28 STORY BUILDING WITH 350 DWELLING UNITS",
     "expected_units": 350,
-    "notes": "Partial superstructure permit — units extracted, dedup by PIN handles it"
+    "notes": "Partial superstructure phase permit — units extracted, cross-year dedup handles double-count"
   },
   {
     "description": "REVISE LAYOUT OF GROUND FLOOR RESIDENTIAL UNITS FOR: NEW 5-STORY 14-UNIT MULTI-FAMILY BUILDING",
@@ -283,5 +283,130 @@
     "description": "ERECT TWO HUNDRED UNIT APARTMENT BUILDING",
     "expected_units": 200,
     "notes": "Compound word-number — TWO HUNDRED = 200"
+  },
+  {
+    "description": "SELF-CERT 2019 CBC: ERECT NEW (3) STORY, FULLY SPRINKLERED, RESIDENTIAL MASONRY BUILDING - TYPE IIIA CONSTRUCTION  - USE: RESIDENTIAL (6) DWELLING TOTAL R-2 OCC.",
+    "expected_units": 6,
+    "notes": "Parenthesized (6) DWELLING TOTAL — Ward 28 pattern"
+  },
+  {
+    "description": "***DIRECT DEVELOPER SERVICES*** PROPOSED SIX-STORY MIXED USE BUILDING WITH FIRST FLOOR COMMERCIAL, SECOND FLOOR PARKING DECK, AND THIRD THRU SIXTH FLOOR (63) DWELLING UNITS.",
+    "expected_units": 63,
+    "notes": "Parenthesized (63) DWELLING UNITS"
+  },
+  {
+    "description": "SPR 2019 CBC: NEW CONSTRUCTION OF 3-STORY MIXED-USE MASONRY BUILDING WITH GROUND FLOOR (1) C.U. AND (8) D.U. ABOVE",
+    "expected_units": 8,
+    "notes": "Parenthesized (8) D.U. — not (1) C.U."
+  },
+  {
+    "description": "SPR 2019 CBC - NEW 2-STORY, 2-DU RESIDENTIAL FRAME BUILDING",
+    "expected_units": 2,
+    "notes": "Hyphenated 2-DU"
+  },
+  {
+    "description": "SELF-CERT 2019 CBC: NEW FRAME COACH HOUSE ADU W/ 2 CAR GARAGE",
+    "expected_units": 1,
+    "notes": "ADU/Coach House = 1 unit"
+  },
+  {
+    "description": "DDS 2019 CBC: FOUNDATION & SUPERSTRUCTURE (EXCLUDING EXTERIOR FACADE) FOR A 21-STORY MIXED USE BUILDING (248 UNITS)",
+    "expected_units": 248,
+    "notes": "Foundation+superstructure phase permit — units extracted, cross-year dedup handles double-count"
+  },
+  {
+    "description": "DDS 2019 CBC: FULL BUILDING PERMIT FOR 45 DWELLING UNITS. CAISSON ONLY PERMIT UNDER 100991844.",
+    "expected_units": 45,
+    "notes": "Full building permit referencing prior caissons — CAISSONS ONLY PERMIT UNDER is a reference, not self-describing"
+  },
+  {
+    "description": "DDS 2019 CBC: NEW CONSTRUCTION FOR 7 STORY BUILDING WITH 99 RESIDENTIAL DWELLING UNITS ABOVE. CAISSONS ONLY PERMIT UNDER 101020328",
+    "expected_units": 99,
+    "notes": "CAISSONS ONLY PERMIT UNDER is a reference to prior permit — should extract units"
+  },
+  {
+    "description": "DDS 2019 CBC: REVISION TO FULL BUILDING PERMIT 100908583 FOR 62 APARTMENTS",
+    "expected_units": 0,
+    "notes": "Revision to FULL BUILDING PERMIT — expanded revision filter catches this"
+  },
+  {
+    "description": "SELF-CERT 2019 CBC: NEW CONSTRUCTION ONE ADU OVER TWO-CAR GARAGE",
+    "expected_units": 1,
+    "notes": "ADU new construction = 1 unit"
+  },
+  {
+    "description": "NEW TWO STORY FRAME DUPLEX UNIT OVER UNIT. WITH DETACHED GARAGE AND ROOF DECK",
+    "expected_units": 2,
+    "notes": "DUPLEX = 2 units"
+  },
+  {
+    "description": "SPR 2019 CBC: NEW CONSTRUCTION: THIS IS 1 OF 16 TOTAL NEW DETACHED SINGLE-DWELLING UNIT RESIDENCES",
+    "expected_units": 1,
+    "notes": "SINGLE-DWELLING = 1 unit (each permit is for one dwelling)"
+  },
+  {
+    "description": "NEW CONSTRUCTION OF SIX (6) SUPPORTIVE HOUSING APARTMENTS.",
+    "expected_units": 6,
+    "notes": "Parenthesized (6) SUPPORTIVE HOUSING APARTMENTS"
+  },
+  {
+    "description": "***DDS: 68 DWELLING UNITS (GROUP R2). ALL WORK PER PLANS. (FOUNDATION PERMIT #100978302)",
+    "expected_units": 68,
+    "notes": "Foundation PERMIT # reference — should extract units, not filter as foundation"
+  },
+  {
+    "description": "CBC 2019 - SPR - REMOVE AND REPLACE EXISTING GARAGE WITH NEW 2-CAR FRAME GARAGE WITH AN ADDITIONAL DWELLING UNIT",
+    "expected_units": 1,
+    "notes": "ADDITIONAL DWELLING UNIT = 1 unit (ADU variant)"
+  },
+  {
+    "description": "REAR 2-STORY DWELLING UNIT WITH 3-CAR GARAGE",
+    "expected_units": 1,
+    "notes": "Bare DWELLING UNIT (singular, no number) = 1 unit"
+  },
+  {
+    "description": "SPR 2019 CBC - ERECT NEW (3 & 4) STORY MASONRY BUILDING W/ (12) RESIDENTIAL UNITS",
+    "expected_units": 12,
+    "notes": "Parenthesized (12) RESIDENTIAL UNITS"
+  },
+  {
+    "description": "ERECT 3-STORY, 2-DWELLING UNITS RESIDENCE",
+    "expected_units": 2,
+    "notes": "Hyphenated 2-DWELLING UNITS — P1a must allow hyphen"
+  },
+  {
+    "description": "NEW CONSTRUCTION 6-STORY (52) UNIT RESIDENTIAL BUILDING",
+    "expected_units": 52,
+    "notes": "Parenthesized (52) UNIT — P2 must handle parens"
+  },
+  {
+    "description": "NEW CONSTRUCTION HOSTING (69) UNITS, INCLUDING 23 ONE-BEDROOM AND 46 TWO-BEDROOM UNITS",
+    "expected_units": 69,
+    "notes": "Parenthesized (69) UNITS, — P2c must handle parens"
+  },
+  {
+    "description": "NEW CONSTRUCTION OF AN 8-STORY BUILDING WITH 78 TOTAL ONE BEDROOM, TWO-BEDROOM, AND THREE-BEDROOM DWELLING UNITS",
+    "expected_units": 78,
+    "notes": "N TOTAL bedroom-breakdown ... DWELLING UNITS — P3b variant"
+  },
+  {
+    "description": "CHA WALK-UP BUILDING HOSTING (6) 3-BEDROOM & 2-BATH UNITS",
+    "expected_units": 6,
+    "notes": "HOSTING (N) ... UNITS — CHA pattern"
+  },
+  {
+    "description": "ERECT 3U RESIDENTIAL BUILDING IN VACANT LOT",
+    "expected_units": 3,
+    "notes": "NU abbreviation (3U = 3 units)"
+  },
+  {
+    "description": "ERECT 2-STORY 2-DWELLING BRICK/FRAME RESIDENCE",
+    "expected_units": 2,
+    "notes": "Bare N-DWELLING without UNIT suffix"
+  },
+  {
+    "description": "ERECT 3-STORY 9 DWELING UNIT R-2 OCCUPANCY BUILDING",
+    "expected_units": 9,
+    "notes": "DWELING misspelling (single L)"
   }
 ]
